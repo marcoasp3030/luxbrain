@@ -1,0 +1,73 @@
+:root {
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #1a1a1a;
+  background-color: #f8f9fa;
+
+  /* Figma palette — novo layout (tema claro) */
+  --color-bg-page: #F5F5F5;
+  --color-bg-sidebar: #E4E4E4;
+  --color-bg-header: transparent;
+  --color-bg-card: #FFFFFF;
+  --color-primary: #160436;
+  --color-primary-dark: #571247;
+  --color-pink: #BD289B;
+  --color-teal: #3FDEBF;
+  --color-peach: #F9C8AF;
+  --color-blue: #0E64C7;
+  --color-orange: #D77F28;
+  --color-text: #FFF;
+  --color-text-dark: rgba(22, 4, 54, 0.9);
+  --color-text-muted: rgba(22, 4, 54, 0.65);
+  --color-breadcrumb: #571247;
+  --sidebar-width: 295px;
+  --shadow-card: 0 2px 16px rgba(22, 4, 54, 0.06);
+  --gradient-welcome: linear-gradient(88deg, #160436 6.66%, #571247 85.79%);
+  --gradient-kpi-teal: rgba(63, 222, 191, 0.18);
+  --gradient-kpi-orange: rgba(215, 127, 40, 0.16);
+  --gradient-kpi-blue: rgba(14, 100, 199, 0.12);
+  --gradient-kpi-pink: rgba(189, 40, 155, 0.12);
+  --kpi-text-teal: #0f766e;
+  --kpi-text-orange: #c2410c;
+  --kpi-text-blue: #0E64C7;
+  --kpi-text-pink: #571247;
+  --gradient-card: #FFFFFF;
+  --gradient-chart-bg: #FFFFFF;
+
+  /* Breakpoints */
+  --bp-sm: 480px;
+  --bp-md: 768px;
+  --bp-lg: 980px;
+  --bp-xl: 1200px;
+  --bp-2xl: 1600px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+input, button {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}

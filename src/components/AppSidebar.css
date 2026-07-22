@@ -1,0 +1,117 @@
+/* Sidebar compartilhada — mesmo layout da tela Dashboard em todas as rotas */
+
+.dashboard-sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 100vh;
+  width: var(--sidebar-width);
+  min-height: 100vh;
+  background: var(--color-bg-sidebar);
+  border-right: 1px solid rgba(22, 4, 54, 0.06);
+  overflow: hidden;
+  z-index: 10;
+  transition: transform 0.25s ease;
+}
+
+:is(.dashboard-page, .agentes-page, .chat-page, .dashboard-page.admin-mode).sidebar-hidden
+  .dashboard-sidebar {
+  transform: translateX(-100%);
+}
+
+.dashboard-brand {
+  display: block;
+  width: min(246px, calc(100% - 52px));
+  height: auto;
+  aspect-ratio: 246 / 187;
+  object-fit: cover;
+  margin: 13px auto 0;
+}
+
+.dashboard-menu {
+  display: grid;
+  gap: 18px;
+  padding: 24px 31px;
+  margin-top: 12px;
+}
+
+.dashboard-menu-item {
+  width: 100%;
+  max-width: 236px;
+  height: 44px;
+  border: none;
+  border-radius: 200px;
+  background: transparent;
+  color: var(--color-text-dark);
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 400;
+  text-align: left;
+  padding: 0 34px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.dashboard-menu-item:hover {
+  background: rgba(22, 4, 54, 0.08);
+}
+
+.dashboard-menu-item-active {
+  background: rgba(22, 4, 54, 0.9);
+  color: #fff;
+}
+
+.dashboard-sidebar-submenu {
+  margin-top: -2px;
+  margin-left: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.dashboard-sidebar-subitem {
+  border: none;
+  background: transparent;
+  color: #9c0c6c;
+  text-align: left;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.3;
+  padding: 0;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.dashboard-sidebar-subitem:hover {
+  opacity: 0.75;
+}
+
+.dashboard-sidebar-subitem-active {
+  color: rgba(22, 4, 54, 0.9);
+}
+
+@media (max-width: 980px) {
+  .dashboard-sidebar {
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+  }
+
+  :is(.dashboard-page, .agentes-page, .chat-page, .dashboard-page.admin-mode).sidebar-hidden
+    .dashboard-sidebar {
+    width: var(--sidebar-width);
+    transform: translateX(-100%);
+  }
+
+  :is(.dashboard-page, .agentes-page, .chat-page, .dashboard-page.admin-mode):not(.sidebar-hidden)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 1, 20, 0.45);
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  :is(.dashboard-page, .agentes-page, .chat-page, .dashboard-page.admin-mode).sidebar-hidden::before {
+    display: none;
+  }
+}

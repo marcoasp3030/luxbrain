@@ -1,0 +1,1135 @@
+/* =========================================================
+   Administração — CSS escopado
+   -----------------------------------------------------------
+   Todas as regras compartilhadas com a tela de Dashboard
+   (.dashboard-page, .dashboard-sidebar, .dashboard-content,
+   .dashboard-breadcrumb, .dashboard-title, .dashboard-user, …)
+   foram escopadas sob `.dashboard-page.admin-mode` para
+   garantir que NÃO vazem para outras telas (em especial o
+   /dashboard, que tem layout próprio em src/pages/Dashboard.css).
+   ========================================================= */
+
+/* ===== PAGE LAYOUT (admin only) ===== */
+.dashboard-page.admin-mode {
+  display: flex;
+  flex-direction: row;
+  min-height: 100vh;
+  min-width: 0;
+  background: var(--color-bg-page);
+  color: var(--color-text-dark);
+  overflow-x: hidden;
+  position: relative;
+}
+
+.admin-mode .dashboard-overlay {
+  display: none;
+}
+
+/* Sidebar: src/components/AppSidebar.css */
+
+/* ===== CONTENT AREA (admin only) ===== */
+.admin-mode .dashboard-content {
+  position: relative;
+  flex: 1;
+  min-height: 982px;
+  margin-left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  z-index: 2;
+  transition: margin-left 0.25s ease, width 0.25s ease;
+}
+
+.admin-mode.sidebar-hidden .dashboard-content {
+  margin-left: 0;
+  width: 100%;
+}
+
+/* Hamburger + header: src/components/AppPageChrome.css */
+
+/* ===== ADMIN VIEW ===== */
+.admin-view {
+  position: relative;
+  margin: 92px 52px 0;
+  padding-bottom: 32px;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-kpi-card {
+  height: 85px;
+  border-radius: 10px;
+}
+
+.admin-kpi-label {
+  text-align: center;
+  margin-top: 17px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-kpi-value {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 600;
+  margin-top: -2px;
+}
+
+.admin-kpi-teal {
+  background: var(--gradient-kpi-teal);
+}
+
+.admin-kpi-orange {
+  background: var(--gradient-kpi-orange);
+}
+
+.admin-kpi-blue {
+  background: var(--gradient-kpi-blue);
+}
+
+.admin-kpi-pink {
+  background: var(--gradient-kpi-pink);
+}
+
+.admin-kpi-teal .admin-kpi-label,
+.admin-kpi-teal .admin-kpi-value {
+  color: var(--kpi-text-teal);
+}
+
+.admin-kpi-orange .admin-kpi-label,
+.admin-kpi-orange .admin-kpi-value {
+  color: var(--kpi-text-orange);
+}
+
+.admin-kpi-blue .admin-kpi-label,
+.admin-kpi-blue .admin-kpi-value {
+  color: var(--kpi-text-blue);
+}
+
+.admin-kpi-pink .admin-kpi-label,
+.admin-kpi-pink .admin-kpi-value {
+  color: var(--kpi-text-pink);
+}
+
+.admin-users-card {
+  min-height: 664px;
+  border-radius: 20px;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  padding: 24px 24px 18px;
+  color: var(--color-text-dark);
+}
+
+/* =========================================================
+   Financeiro — Meu Plano & Agentes
+   Reproduz o layout do Figma em CSS puro (sem imagens).
+   Gradientes dos KPIs vêm do Figma 1:1.
+   ========================================================= */
+
+.finance-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.finance-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.finance-kpi {
+  height: 85px;
+  border-radius: 10px;
+  padding: 14px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(22, 4, 54, 0.1);
+}
+
+.finance-kpi-label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.finance-kpi-value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.finance-kpi-teal {
+  background: linear-gradient(221deg, rgba(63, 222, 191, 0.4) 7.54%, #227867 101.29%);
+}
+
+.finance-kpi-orange {
+  background: linear-gradient(180deg, rgba(215, 127, 40, 0.4) 0%, #d77f28 100%);
+}
+
+.finance-kpi-blue {
+  background: linear-gradient(122deg, rgba(14, 100, 199, 0.2) 32.44%, #0e64c7 102.7%);
+}
+
+.finance-table-card {
+  background: var(--color-bg-card);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 22px 24px;
+  color: var(--color-text-dark);
+}
+
+.finance-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.finance-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.finance-card-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.9);
+}
+
+.finance-card-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: rgba(22, 4, 54, 0.6);
+}
+
+.finance-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 200px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(91deg, #bd289b 0%, #571247 97.47%);
+}
+
+.finance-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.finance-plan-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(22, 4, 54, 0.04);
+}
+
+.finance-plan-item-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(22, 4, 54, 0.55);
+}
+
+.finance-plan-item-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.9);
+}
+
+.finance-contract-btn {
+  height: 36px;
+  padding: 0 18px;
+  border: 1px solid rgba(22, 4, 54, 0.25);
+  border-radius: 14px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  background: linear-gradient(90deg, rgba(22, 4, 54, 0.9) 0%, rgba(64, 12, 156, 0.92) 100%);
+  box-shadow: 0 2px 10px rgba(22, 4, 54, 0.22);
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.finance-contract-btn:hover {
+  filter: brightness(1.05);
+}
+
+.finance-contract-btn:active {
+  transform: translateY(1px);
+}
+
+.finance-agents-status {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: rgba(22, 4, 54, 0.7);
+}
+
+.finance-agents-status-error {
+  color: #b71c1c;
+}
+
+.finance-agents-empty {
+  margin-top: 12px;
+  min-height: 220px;
+  border-radius: 16px;
+  border: 1px dashed rgba(22, 4, 54, 0.22);
+  background: rgba(255, 255, 255, 0.4);
+  color: rgba(22, 4, 54, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.finance-table-wrap {
+  overflow-x: auto;
+}
+
+.finance-contracted-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.finance-contracted-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(22, 4, 54, 0.14);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.finance-contracted-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.finance-contracted-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finance-contracted-name {
+  font-size: 15px;
+  line-height: 1.15;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.92);
+}
+
+.finance-contracted-desc {
+  font-size: 12px;
+  line-height: 1.25;
+  color: rgba(22, 4, 54, 0.6);
+}
+
+.finance-contracted-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.finance-contracted-pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.finance-contracted-price {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: rgba(22, 4, 54, 0.9);
+  white-space: nowrap;
+}
+
+.finance-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+
+.finance-table th,
+.finance-table td {
+  text-align: left;
+  padding: 12px 10px;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.finance-table thead th {
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.75);
+  border-bottom: 1px solid rgba(22, 4, 54, 0.12);
+}
+
+.finance-table tbody td {
+  border-bottom: 1px solid rgba(22, 4, 54, 0.08);
+  color: rgba(22, 4, 54, 0.9);
+}
+
+.finance-table-muted {
+  max-width: 260px;
+  color: rgba(22, 4, 54, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finance-table-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(22, 4, 54, 0.2);
+}
+
+.finance-agent-status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 200px;
+  background: rgba(34, 120, 103, 0.15);
+  color: #227867;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.finance-invoice-status {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 200px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.finance-invoice-status-paga {
+  background: rgba(34, 120, 103, 0.15);
+  color: #227867;
+}
+
+.finance-invoice-status-pendente {
+  background: rgba(215, 127, 40, 0.16);
+  color: #b05f1a;
+}
+
+.finance-invoice-status-atrasada {
+  background: rgba(183, 28, 28, 0.14);
+  color: #b71c1c;
+}
+
+.finance-agent-cancel {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(183, 28, 28, 0.45);
+  background: transparent;
+  color: #b71c1c;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+
+.finance-agent-cancel:hover:not(:disabled) {
+  background: rgba(183, 28, 28, 0.08);
+}
+
+.finance-agent-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-finance-form-error {
+  margin: 4px 0 0;
+  color: #b71c1c;
+  font-size: 13px;
+}
+
+.admin-modal-subtitle {
+  margin: -8px 0 18px;
+  font-size: 13px;
+  color: rgba(22, 4, 54, 0.6);
+}
+
+/* =========================================================
+   Marketplace de Agentes — cards individuais com botão Contratar
+   ========================================================= */
+
+.finance-marketplace-card {
+  background: var(--color-bg-card);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 22px 24px;
+  color: var(--color-text-dark);
+}
+
+.finance-marketplace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.finance-marketplace-card-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border-radius: 12px;
+  color: rgba(22, 4, 54, 0.9);
+  min-height: 260px;
+  background: #fff;
+  border: 1px solid rgba(22, 4, 54, 0.12);
+  box-shadow: 0 2px 8px rgba(22, 4, 54, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.finance-marketplace-card-item:hover {
+  border-color: rgba(22, 4, 54, 0.2);
+  box-shadow: 0 6px 16px rgba(22, 4, 54, 0.1);
+}
+
+.finance-marketplace-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border: 1px solid rgba(22, 4, 54, 0.12);
+}
+
+.finance-marketplace-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgba(22, 4, 54, 0.9);
+}
+
+.finance-marketplace-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: rgba(22, 4, 54, 0.64);
+}
+
+.finance-marketplace-price {
+  font-size: 24px;
+  font-weight: 700;
+  color: rgba(22, 4, 54, 0.88);
+  margin: 2px 0 10px;
+}
+
+.finance-marketplace-hire-btn {
+  margin-top: auto;
+  align-self: stretch;
+  height: 44px;
+  border: 1px solid rgba(87, 18, 71, 0.2);
+  border-radius: 8px;
+  background: rgba(87, 18, 71, 0.9);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.finance-marketplace-hire-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.finance-marketplace-hire-btn:disabled {
+  opacity: 0.9;
+  cursor: default;
+}
+
+.finance-marketplace-hire-btn-contracted {
+  background: rgba(63, 130, 102, 0.1);
+  color: #2f8b6f;
+  border-color: rgba(63, 130, 102, 0.18);
+}
+
+@media (max-width: 720px) {
+  .finance-marketplace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1180px) {
+  .finance-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .finance-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .finance-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .finance-table {
+    min-width: 560px;
+  }
+
+  .finance-contracted-row {
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+  }
+
+  .finance-contracted-actions,
+  .finance-contracted-pricing {
+    align-items: flex-start;
+  }
+
+  .finance-contracted-name {
+    font-size: 14px;
+  }
+
+  .finance-contracted-desc {
+    font-size: 11px;
+  }
+
+  .finance-contracted-price {
+    font-size: 13px;
+  }
+
+  .finance-agent-cancel {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+}
+
+.admin-users-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.admin-users-header h2 {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.admin-users-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.admin-search-input {
+  width: 297px;
+  height: 36px;
+  border: 1px solid rgba(22, 4, 54, 0.18);
+  border-radius: 14px;
+  padding: 0 14px;
+  color: rgba(22, 4, 54, 0.9);
+  font-family: inherit;
+  font-size: 16px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(22, 4, 54, 0.25) 100%);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-search-input::placeholder {
+  color: rgba(22, 4, 54, 0.62);
+}
+
+.admin-search-input:focus {
+  border-color: rgba(87, 18, 71, 0.45);
+  box-shadow: 0 0 0 2px rgba(87, 18, 71, 0.14);
+}
+
+.admin-new-user-btn {
+  width: 195px;
+  height: 36px;
+  border: 1px solid rgba(22, 4, 54, 0.25);
+  border-radius: 14px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 500;
+  font-family: inherit;
+  background: linear-gradient(90deg, rgba(22, 4, 54, 0.9) 0%, rgba(64, 12, 156, 0.92) 100%);
+  box-shadow: 0 2px 10px rgba(22, 4, 54, 0.22);
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.admin-new-user-btn:hover {
+  filter: brightness(1.05);
+}
+
+.admin-new-user-btn:active {
+  transform: translateY(1px);
+}
+
+.admin-users-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
+}
+
+.admin-users-table th,
+.admin-users-table td {
+  text-align: left;
+  padding: 14px 10px;
+  font-size: 14px;
+}
+
+.admin-users-table thead th {
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.admin-users-table tbody td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.admin-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user-cell img {
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.admin-users-loading,
+.admin-users-error,
+.admin-users-empty {
+  text-align: center;
+  padding: 32px 16px !important;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.admin-users-error {
+  color: #ff6b6b;
+}
+
+.admin-edit-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.admin-edit-btn img {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 1, 20, 0.55);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+.admin-modal-card--white {
+  width: min(700px, 100%);
+  border-radius: 12px;
+  padding: 40px 44px 44px;
+  background: #fff;
+  border: none;
+  position: relative;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.admin-modal-close {
+  position: absolute;
+  top: 8px;
+  right: 18px;
+  background: transparent;
+  border: none;
+  font-size: 26px;
+  color: rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+.admin-modal-close:hover {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.admin-modal-title {
+  font-size: 32px;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.9);
+  margin-bottom: 28px;
+}
+
+.admin-user-form--white {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.admin-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.admin-form-label {
+  font-size: 16px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.94);
+  font-family: 'Poppins', sans-serif;
+}
+
+.admin-form-input {
+  width: 100%;
+  height: 39px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(22, 4, 54, 0.15);
+  color: rgba(0, 0, 0, 0.8);
+  font-family: 'Poppins', inherit;
+  font-size: 15px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  outline: none;
+  transition: background 0.15s;
+}
+
+.admin-form-input:focus {
+  background: rgba(22, 4, 54, 0.22);
+}
+
+.admin-form-input::placeholder {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.admin-form-select-wrap {
+  position: relative;
+}
+
+.admin-form-select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 36px;
+}
+
+.admin-form-select-wrap::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid rgba(22, 4, 54, 0.5);
+}
+
+.admin-agents-field {
+  height: auto;
+  min-height: 39px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.admin-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 4px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-family: 'Poppins', inherit;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  user-select: none;
+}
+
+.admin-agent-chip--active {
+  background: #fff;
+  color: rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(22, 4, 54, 0.2);
+}
+
+.admin-agent-chip--add {
+  background: transparent;
+  color: rgba(22, 4, 54, 0.45);
+  border: 1px dashed rgba(22, 4, 54, 0.3);
+}
+
+.admin-agent-chip--add:hover {
+  background: rgba(22, 4, 54, 0.08);
+  color: rgba(22, 4, 54, 0.7);
+}
+
+.admin-agent-chip-remove {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  margin-left: 2px;
+  transition: color 0.15s;
+}
+
+.admin-agent-chip-remove:hover {
+  color: rgba(0, 0, 0, 0.8);
+}
+
+.admin-agent-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  padding: 3px 10px 3px 10px;
+  font-size: 12px;
+  font-family: 'Poppins', inherit;
+  font-weight: 400;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid rgba(22, 4, 54, 0.18);
+  transition: background 0.15s, border-color 0.15s;
+  user-select: none;
+  color: rgba(0, 0, 0, 0.8);
+}
+
+.admin-agent-checkbox--checked {
+  background: #fff;
+  border-color: rgba(22, 4, 54, 0.35);
+}
+
+.admin-agent-checkbox:not(.admin-agent-checkbox--checked) {
+  background: rgba(22, 4, 54, 0.04);
+  border-color: rgba(22, 4, 54, 0.2);
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.admin-agent-checkbox:hover {
+  border-color: rgba(22, 4, 54, 0.45);
+  background: rgba(255, 255, 255, 0.9);
+  color: rgba(0, 0, 0, 0.8);
+}
+
+.admin-agent-checkbox-label {
+  order: 1;
+}
+
+.admin-agent-checkbox-box {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  border-radius: 1px;
+  flex-shrink: 0;
+  background: #fff;
+}
+
+.admin-agent-checkbox--checked .admin-agent-checkbox-box {
+  background: rgba(22, 4, 54, 0.15);
+}
+
+.admin-agent-checkbox-tick {
+  font-size: 8px;
+  line-height: 1;
+  color: rgba(22, 4, 54, 0.85);
+}
+
+.admin-agent-checkbox-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.admin-modal-submit-btn {
+  width: 100%;
+  height: 39px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(91deg, #bd289b 0%, #571247 97.47%);
+  color: #fff;
+  font-family: 'Poppins', inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: opacity 0.15s;
+}
+
+.admin-modal-submit-btn:hover {
+  opacity: 0.9;
+}
+
+.admin-modal-actions {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.admin-modal-actions .admin-modal-submit-btn {
+  width: auto;
+  margin-top: 0;
+}
+
+.admin-modal-cancel-btn {
+  height: 39px;
+  border: 1px solid rgba(22, 4, 54, 0.2);
+  border-radius: 10px;
+  background: #fff;
+  color: rgba(22, 4, 54, 0.85);
+  font-family: 'Poppins', inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===== RESPONSIVE — ADMIN ONLY ===== */
+@media (max-width: 600px) {
+  .admin-modal-card--white {
+    padding: 28px 20px 32px;
+  }
+
+  .admin-modal-title {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 1380px) {
+  .dashboard-page.admin-mode {
+    min-width: 0;
+  }
+
+  .admin-view {
+    margin-inline: 24px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-users-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-users-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .admin-search-input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 980px) {
+  .admin-mode .dashboard-content {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-view {
+    margin-inline: 16px;
+  }
+
+  .admin-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-new-user-btn {
+    width: 100%;
+  }
+}

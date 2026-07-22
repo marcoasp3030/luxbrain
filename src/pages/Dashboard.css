@@ -1,0 +1,701 @@
+/* =========================================================
+   Dashboard — implementação pixel-perfect do Figma
+   Layout base (desktop): sidebar 295px + conteúdo 1191px
+   ========================================================= */
+
+.dashboard-page {
+  display: flex;
+  min-height: 100vh;
+  min-width: 0;
+  background: var(--color-bg-page);
+  color: var(--color-text-dark);
+  overflow-x: hidden;
+  font-family: Poppins, sans-serif;
+  position: relative;
+}
+
+/* Sidebar: src/components/AppSidebar.css */
+
+/* ===== Content ===== */
+.dashboard-content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  padding: 96px 52px 40px;
+  transition: margin-left 0.25s ease, width 0.25s ease;
+}
+
+.dashboard-page.sidebar-hidden .dashboard-content {
+  margin-left: 0;
+  width: 100%;
+}
+
+/* Hamburger + header: src/components/AppPageChrome.css */
+
+/* =========================================================
+   Grid principal — 12 colunas, proporções do Figma (1191px)
+   ========================================================= */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 11px;
+  row-gap: 30px;
+  max-width: 1191px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Welcome ocupa 723/1191 ≈ 60.7% → 7.3 colunas; usamos 8/12 (=66%)
+   KPIs ocupam 373/1191 ≈ 31.3% → 4/12 (=33%) com gap entre eles */
+.dash-welcome {
+  grid-column: 1 / span 8;
+}
+
+.dash-kpi-grid {
+  grid-column: 9 / span 4;
+}
+
+.dash-perf {
+  grid-column: 1 / span 8;
+}
+
+.dash-activities {
+  grid-column: 9 / span 4;
+}
+
+/* Donut1 (4) + Donut2 (4) + Atenção (4) */
+.dashboard-grid > .dash-usage-agents {
+  grid-column: 1 / span 4;
+}
+
+.dashboard-grid > .dash-usage-categories {
+  grid-column: 5 / span 4;
+}
+
+.dash-attention {
+  grid-column: 9 / span 4;
+}
+
+.dash-telemetry {
+  grid-column: 1 / -1;
+}
+
+.dash-bottom-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* ===== Card base ===== */
+.dash-card {
+  background: var(--color-bg-card);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+}
+
+.dash-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.dash-card-head-left {
+  min-width: 0;
+}
+
+.dash-card-title {
+  font-size: 19px;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.9);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.dash-card-sub {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.dash-link {
+  background: transparent;
+  border: none;
+  color: #F9C8AF;
+  font-size: 12px;
+  font-weight: 400;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 0.2s ease;
+}
+
+.dash-link:hover {
+  opacity: 0.85;
+}
+
+/* ===== Welcome card (Figma: 723x181, gradient 88deg) ===== */
+.dash-welcome {
+  background: var(--color-bg-card);
+  color: var(--color-text-dark);
+  border-radius: 10px;
+  padding: 25px 29px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 181px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.dash-welcome-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-welcome-title {
+  font-size: 30px;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.9);
+  margin: 0 0 11px;
+  line-height: 1.1;
+}
+
+.dash-welcome-sub {
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  margin: 0 0 19px;
+  line-height: 1.35;
+  max-width: 617px;
+}
+
+.dash-welcome-avatars {
+  display: flex;
+  gap: 15px;
+}
+
+.dash-welcome-avatars img {
+  width: 47px;
+  height: 47px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dash-welcome-more {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 0;
+  white-space: nowrap;
+  align-self: flex-end;
+  transition: opacity 0.2s ease;
+}
+
+.dash-welcome-more:hover {
+  opacity: 0.85;
+}
+
+/* ===== KPI grid (2x2, cada card 183x85, border-radius 10) ===== */
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 7px;
+}
+
+.dash-kpi {
+  height: 85px;
+  border-radius: 10px;
+  padding: 17px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  text-align: center;
+  color: #fff;
+}
+
+.dash-kpi-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #fff;
+}
+
+.dash-kpi-value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.dash-kpi-teal {
+  background: linear-gradient(221deg, rgba(63, 222, 191, 0.4) 7.54%, #3FDEBF 101.29%);
+}
+
+.dash-kpi-orange {
+  background: linear-gradient(180deg, rgba(215, 127, 40, 0.4) 0%, #D77F28 100%);
+}
+
+.dash-kpi-blue {
+  background: linear-gradient(113deg, rgba(14, 100, 199, 0.2) 3.24%, #0E64C7 97.16%);
+}
+
+.dash-kpi-pink {
+  background: linear-gradient(282deg, rgba(189, 40, 155, 0.3) 0%, rgba(22, 4, 54, 0.9) 100%);
+}
+
+/* ===== Performance dos Agentes ===== */
+.dash-perf {
+  min-height: 320px;
+}
+
+.dash-perf-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+}
+
+.dash-perf-legend > span:not(.legend-dot) {
+  margin-right: 12px;
+}
+
+.dash-perf-legend > span:last-child {
+  margin-right: 0;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.dash-perf-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dash-perf-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.dash-perf-total-label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.dash-perf-total-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: rgba(22, 4, 54, 0.9);
+  line-height: 1;
+}
+
+.dash-perf-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  padding: 0;
+}
+
+.dash-bar-chart {
+  width: 100%;
+  height: auto;
+  min-height: 210px;
+  flex: 1;
+  display: block;
+}
+
+/* ===== Atividades recentes ===== */
+.dash-activities {
+  min-height: 320px;
+}
+
+.dash-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.dash-activity-list li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.dash-activity-list img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dash-activity-text {
+  font-size: 13px;
+  color: rgba(22, 4, 54, 0.9);
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.dash-activity-time {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* ===== Donut cards ===== */
+.dash-usage {
+  min-height: 260px;
+}
+
+.dash-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  flex: 1;
+}
+
+.dash-donut {
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+}
+
+.dash-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(22, 4, 54, 0.9);
+}
+
+.dash-legend .legend-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-val {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ===== Pontos de atenção ===== */
+.dash-attention {
+  min-height: 260px;
+}
+
+.dash-attention-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-attention-list li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(22, 4, 54, 0.85);
+  background: rgba(249, 200, 175, 0.22);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.dash-attention-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ===== Telemetria ===== */
+.dash-telemetry {
+  min-height: 220px;
+}
+
+.dash-telemetry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dash-telemetry-list li {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 18px;
+}
+
+.dash-tm-label {
+  font-size: 13px;
+  color: rgba(22, 4, 54, 0.85);
+}
+
+.dash-tm-track {
+  height: 8px;
+  background: #F1EEF8;
+  border-radius: 100px;
+  overflow: hidden;
+  display: block;
+  width: 100%;
+}
+
+.dash-tm-fill {
+  display: block;
+  height: 100%;
+  border-radius: 100px;
+}
+
+.dash-tm-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(22, 4, 54, 0.9);
+  text-align: right;
+}
+
+/* ===== Bottom metrics ===== */
+.dash-bm-card {
+  background: var(--color-bg-card);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  min-height: 92px;
+}
+
+.dash-bm-label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.dash-bm-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: rgba(22, 4, 54, 0.9);
+  line-height: 1.15;
+}
+
+.dash-bm-delta {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.dash-bm-delta-green {
+  color: #0EA579;
+}
+
+.dash-bm-delta-orange {
+  color: #D77F28;
+}
+
+.dash-bm-delta-info {
+  color: #5B2DCA;
+}
+
+/* =========================================================
+   Responsivo
+   ========================================================= */
+
+@media (max-width: 1280px) {
+  .dashboard-content {
+    padding: 96px 28px 32px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .dashboard-grid {
+    column-gap: 14px;
+    row-gap: 20px;
+  }
+
+  .dash-welcome,
+  .dash-perf,
+  .dash-telemetry {
+    grid-column: 1 / -1;
+  }
+
+  .dash-kpi-grid {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dash-activities {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-grid > .dash-usage-agents,
+  .dashboard-grid > .dash-usage-categories {
+    grid-column: span 6;
+  }
+
+  .dash-attention {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 980px) {
+  .dashboard-content {
+    margin-left: 0;
+    width: 100%;
+    padding: 104px 22px 28px;
+  }
+
+  .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-bottom-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .dashboard-content {
+    padding-top: 160px;
+  }
+
+  .dash-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+  }
+
+  .dash-welcome-more {
+    align-self: flex-end;
+  }
+
+  .dashboard-grid > .dash-usage-agents,
+  .dashboard-grid > .dash-usage-categories {
+    grid-column: 1 / -1;
+  }
+
+  .dash-perf-meta {
+    align-items: flex-start;
+  }
+
+  .dash-perf-total {
+    align-items: flex-start;
+  }
+
+  .dash-telemetry-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label value'
+      'track track';
+    gap: 6px 12px;
+  }
+
+  .dash-tm-label {
+    grid-area: label;
+  }
+
+  .dash-tm-value {
+    grid-area: value;
+  }
+
+  .dash-tm-track {
+    grid-area: track;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-content {
+    padding: 132px 16px 20px;
+  }
+
+  .dash-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash-welcome {
+    padding: 22px 20px 18px;
+  }
+
+  .dash-welcome-title {
+    font-size: 24px;
+  }
+
+  .dash-welcome-sub {
+    font-size: 15px;
+  }
+}
