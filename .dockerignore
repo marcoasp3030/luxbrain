@@ -1,0 +1,25 @@
+# Contexto de build enxuto — os Dockerfiles já usam COPY seletivo, então
+# nada aqui muda a imagem final hoje; isso reduz o que sobe pro daemon
+# Docker e é uma rede de segurança a mais caso um COPY futuro fique mais
+# genérico (ex.: "COPY . .").
+.git/
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+dist-ssr/
+
+docs/
+
+*.log
+npm-debug.log*
+
+.vscode/
+.idea/
+.DS_Store
+
+**/__pycache__/
+*.pyc
+.pytest_cache/

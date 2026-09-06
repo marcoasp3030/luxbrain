@@ -1,0 +1,33 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TZ=America/Sao_Paulo
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata gosu \
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
+    && echo $TZ > /etc/timezone \
+    && rm -rf /var/lib/apt/lists/*
+
+# Usuário não-root que roda a aplicação de fato (hardening de container —
+# nunca serve requisições como root; ver docker-entrypoint-api.sh).
+RUN groupadd --gid 1000 appuser \
+    && useradd --uid 1000 --gid appuser --no-create-home --shell /usr/sbin/nologin appuser
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app ./app
+COPY scripts ./scripts
+COPY data ./data
+COPY docker-entrypoint-api.sh /usr/local/bin/docker-entrypoint-api.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint-api.sh \
+    && chown -R appuser:appuser /app
+
+EXPOSE 8000
+
+ENTRYPOINT ["docker-entrypoint-api.sh"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

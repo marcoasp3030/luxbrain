@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react'
-import { User as SupabaseUser } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import { apiFetch, limparToken, obterToken, salvarToken, LoginResposta, UsuarioApi } from '../lib/api'
 
 export interface User {
   name: string
@@ -8,21 +7,27 @@ export interface User {
   role: string
   avatar?: string
   id?: string
+  empresaId?: string
+  empresaNome?: string | null
+  precisaAceitarPolitica?: boolean
+  politicaAceitaEm?: string | null
+  platformAdmin?: boolean
 }
 
 interface AuthContextType {
   user: User | null
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, recaptchaToken?: string) => Promise<User>
   logout: () => Promise<void>
+  marcarPoliticaAceita: (aceitaEm?: string | null) => void
   isAuthenticated: boolean
   isAdmin: boolean
+  precisaAceitarPolitica: boolean
   loading: boolean
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 const LOGIN_TIMEOUT_MS = 15000
 const AUTH_LOADING_TIMEOUT_MS = 8000
-const ADMIN_CHECK_TIMEOUT_MS = 5000
 
 function normalizeRole(rawRole: unknown): string {
   const role = String(rawRole ?? '').trim().toLowerCase()
@@ -32,54 +37,18 @@ function normalizeRole(rawRole: unknown): string {
   return 'Operacional'
 }
 
-async function inferAdminViaRpc(): Promise<boolean> {
-  try {
-    const rpcPromise = supabase.rpc('get_admin_users_with_email')
-    const timeoutPromise = new Promise<null>((resolve) => {
-      setTimeout(() => resolve(null), ADMIN_CHECK_TIMEOUT_MS)
-    })
-    const result = await Promise.race([rpcPromise, timeoutPromise])
-    if (!result) return false
-    return !result.error
-  } catch {
-    return false
-  }
-}
-
-function mapSupabaseUser(sbUser: SupabaseUser): User {
-  const metadata = sbUser.user_metadata ?? {}
-  const appMetadata = sbUser.app_metadata ?? {}
+function mapUsuarioApi(usuario: UsuarioApi): User {
   return {
-    id: sbUser.id,
-    name: metadata.full_name ?? metadata.name ?? sbUser.email?.split('@')[0] ?? 'Usuário',
-    email: sbUser.email ?? '',
-    role: normalizeRole(appMetadata.role ?? metadata.role),
-    avatar: metadata.avatar_url,
-  }
-}
-
-async function enrichUserWithProfile(baseUser: User): Promise<User> {
-  if (!baseUser.id) return baseUser
-  try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('full_name, role, avatar_url')
-      .eq('id', baseUser.id)
-      .maybeSingle()
-    if (error || !data) {
-      const isAdminByRpc = await inferAdminViaRpc()
-      return isAdminByRpc ? { ...baseUser, role: 'Admin' } : baseUser
-    }
-    return {
-      ...baseUser,
-      name: data.full_name ?? baseUser.name,
-      role: normalizeRole(data.role ?? baseUser.role),
-      avatar: data.avatar_url ?? baseUser.avatar,
-    }
-  } catch {
-    // O login não deve falhar caso o perfil não esteja acessível.
-    const isAdminByRpc = await inferAdminViaRpc()
-    return isAdminByRpc ? { ...baseUser, role: 'Admin' } : baseUser
+    id: usuario.id,
+    empresaId: usuario.empresa_id,
+    empresaNome: usuario.empresa_nome ?? null,
+    name: usuario.nome_completo || usuario.email.split('@')[0] || 'Usuário',
+    email: usuario.email,
+    role: normalizeRole(usuario.papel),
+    avatar: usuario.avatar_url ?? undefined,
+    precisaAceitarPolitica: Boolean(usuario.precisa_aceitar_politica),
+    politicaAceitaEm: usuario.politica_aceita_em ?? null,
+    platformAdmin: Boolean(usuario.admin_plataforma),
   }
 }
 
@@ -88,67 +57,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const handleAuthExpired = () => setUser(null)
+    window.addEventListener('luxbrain:auth-expired', handleAuthExpired)
+    return () => window.removeEventListener('luxbrain:auth-expired', handleAuthExpired)
+  }, [])
+
+  useEffect(() => {
     let active = true
     const finishLoading = () => {
       if (active) setLoading(false)
     }
 
     const loadingTimeout = setTimeout(finishLoading, AUTH_LOADING_TIMEOUT_MS)
+    const token = obterToken()
 
-    supabase.auth.getSession()
-      .then(({ data: { session } }) => {
-        if (session?.user) {
-          const base = mapSupabaseUser(session.user)
-          setUser(base)
-          void enrichUserWithProfile(base).then((enriched) => {
-            setUser((current) => (current?.id === base.id ? enriched : current))
-          })
-        }
+    if (!token) {
+      finishLoading()
+      return () => {
+        active = false
+        clearTimeout(loadingTimeout)
+      }
+    }
+
+    apiFetch<UsuarioApi>('/api/auth/eu')
+      .then((usuario) => {
+        if (active) setUser(mapUsuarioApi(usuario))
+      })
+      .catch(() => {
+        limparToken()
+        if (active) setUser(null)
       })
       .finally(finishLoading)
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (session?.user) {
-          const base = mapSupabaseUser(session.user)
-          setUser(base)
-          void enrichUserWithProfile(base).then((enriched) => {
-            setUser((current) => (current?.id === base.id ? enriched : current))
-          })
-        } else {
-          setUser(null)
-        }
-        finishLoading()
-      }
-    )
 
     return () => {
       active = false
       clearTimeout(loadingTimeout)
-      subscription.unsubscribe()
     }
   }, [])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const signInPromise = supabase.auth.signInWithPassword({ email, password })
+  const login = useCallback(async (email: string, password: string, recaptchaToken?: string) => {
+    const loginPromise = apiFetch<LoginResposta>('/api/auth/login', {
+      method: 'POST',
+      body: { email, senha: password, recaptcha_token: recaptchaToken },
+      autenticado: false,
+    })
     const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error('Login demorou muito para responder. Tente novamente.')), LOGIN_TIMEOUT_MS)
+      setTimeout(
+        () => reject(new Error('Login demorou muito para responder. Tente novamente.')),
+        LOGIN_TIMEOUT_MS,
+      )
     })
 
-    const { data, error } = await Promise.race([signInPromise, timeoutPromise])
-    if (error) throw error
-    if (data.user) {
-      const base = mapSupabaseUser(data.user)
-      setUser(base)
-      void enrichUserWithProfile(base).then((enriched) => {
-        setUser((current) => (current?.id === base.id ? enriched : current))
-      })
-    }
+    const data = await Promise.race([loginPromise, timeoutPromise])
+    salvarToken(data.access_token)
+    const mapped = mapUsuarioApi(data.usuario)
+    setUser(mapped)
+    return mapped
   }, [])
 
   const logout = useCallback(async () => {
-    await supabase.auth.signOut()
+    limparToken()
     setUser(null)
+  }, [])
+
+  const marcarPoliticaAceita = useCallback((aceitaEm?: string | null) => {
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            precisaAceitarPolitica: false,
+            politicaAceitaEm: aceitaEm ?? new Date().toISOString(),
+          }
+        : prev,
+    )
   }, [])
 
   return (
@@ -157,8 +138,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         login,
         logout,
+        marcarPoliticaAceita,
         isAuthenticated: !!user,
         isAdmin: normalizeRole(user?.role) === 'Admin',
+        precisaAceitarPolitica: Boolean(user?.precisaAceitarPolitica),
         loading,
       }}
     >

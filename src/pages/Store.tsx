@@ -1,0 +1,370 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { apiFetch, ApiErro } from '../lib/api'
+import { notify } from '../lib/notifications'
+import AppSidebar from '../components/AppSidebar'
+import AppHamburger from '../components/AppHamburger'
+import AppPageHeader from '../components/AppPageHeader'
+import { useResponsiveSidebar } from '../components/pageChrome'
+import './Store.css'
+
+type ItemCatalogo = {
+  id: string
+  nome_agente: string
+  descricao: string
+  categoria: string
+  avatar_url: string | null
+  nivel_comercial: 'Assistente' | 'Analista' | 'Especialista'
+  preco_mensal: number
+  status: 'ativo' | 'em_desenvolvimento'
+  instalado: boolean
+  agente_contratado_id: string | null
+}
+
+const CORES_AVATAR = ['var(--purple-600)', 'var(--sage)', 'var(--teal)', 'var(--gold-700)', 'var(--purple-700)']
+const AGENTES_POR_PAGINA = 12
+
+function formatCurrencyBRL(value: number): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
+const PREPOSICOES_INICIAIS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'com', 'para', 'a', 'o', 'as', 'os'])
+
+function iniciais(nome: string): string {
+  // Ignora preposições ("de", "e"...) e pontuação (",", "&"...) para não pegar
+  // a inicial errada — ex.: "Analista de Pricing" deve virar "AP", não "AD".
+  const palavras = nome
+    .trim()
+    .split(/\s+/)
+    .map((p) => p.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean)
+  const significativas = palavras.filter((p) => !PREPOSICOES_INICIAIS.has(p.toLowerCase()))
+  const base = significativas.length > 0 ? significativas : palavras
+
+  if (base.length === 0) return 'AG'
+  if (base.length === 1) return base[0]!.slice(0, 2).toUpperCase()
+  return `${base[0]!.charAt(0)}${base[base.length - 1]!.charAt(0)}`.toUpperCase()
+}
+
+function nivelAgente(nome: string): 'Assistente' | 'Analista' | 'Especialista' {
+  const normalizado = nome.toLowerCase()
+  if (normalizado.includes('especialista')) return 'Especialista'
+  if (normalizado.includes('analista')) return 'Analista'
+  return 'Assistente'
+}
+
+function toAgentSlug(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export default function Store() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'Admin'
+
+  const [isSidebarOpen, setIsSidebarOpen] = useResponsiveSidebar()
+  const [itens, setItens] = useState<ItemCatalogo[]>([])
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState<string | null>(null)
+  const [busca, setBusca] = useState('')
+  const [instalandoId, setInstalandoId] = useState<string | null>(null)
+  const [categoria, setCategoria] = useState<string>('todas')
+  const [paginaAtual, setPaginaAtual] = useState(1)
+
+  async function carregarCatalogo() {
+    setCarregando(true)
+    setErro(null)
+    try {
+      const data = await apiFetch<ItemCatalogo[]>('/api/store/catalogo')
+      setItens(
+        (data ?? []).map((item) => ({
+          ...item,
+          categoria: item.categoria?.trim() || 'Geral',
+        })),
+      )
+    } catch (err) {
+      setErro(err instanceof ApiErro || err instanceof Error ? err.message : 'Erro ao carregar Store')
+      setItens([])
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  useEffect(() => {
+    void carregarCatalogo()
+  }, [])
+
+  const categoriasDisponiveis = useMemo(() => {
+    const set = new Set<string>()
+    for (const item of itens) {
+      set.add(item.categoria || 'Geral')
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [itens])
+
+  const filtrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    return itens.filter((item) => {
+      if (categoria !== 'todas' && (item.categoria || 'Geral') !== categoria) return false
+      if (!termo) return true
+      return (
+        item.nome_agente.toLowerCase().includes(termo) ||
+        item.descricao.toLowerCase().includes(termo) ||
+        (item.categoria || '').toLowerCase().includes(termo)
+      )
+    })
+  }, [itens, busca, categoria])
+
+  const instalados = filtrados.filter((item) => item.instalado)
+  const disponiveis = filtrados.filter((item) => !item.instalado)
+
+  const totalPaginas = Math.max(1, Math.ceil(disponiveis.length / AGENTES_POR_PAGINA))
+
+  useEffect(() => {
+    setPaginaAtual(1)
+  }, [busca, categoria])
+
+  useEffect(() => {
+    setPaginaAtual((atual) => Math.min(atual, totalPaginas))
+  }, [totalPaginas])
+
+  const disponiveisPagina = disponiveis.slice(
+    (paginaAtual - 1) * AGENTES_POR_PAGINA,
+    paginaAtual * AGENTES_POR_PAGINA,
+  )
+
+  function paginasVisiveis(atual: number, total: number): (number | 'ellipsis')[] {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+    const paginas = new Set([1, 2, total - 1, total, atual - 1, atual, atual + 1])
+    const ordenadas = Array.from(paginas)
+      .filter((p) => p >= 1 && p <= total)
+      .sort((a, b) => a - b)
+    const resultado: (number | 'ellipsis')[] = []
+    let anterior = 0
+    for (const p of ordenadas) {
+      if (anterior && p - anterior > 1) resultado.push('ellipsis')
+      resultado.push(p)
+      anterior = p
+    }
+    return resultado
+  }
+
+  async function instalar(item: ItemCatalogo) {
+    if (!isAdmin) {
+      notify('Apenas administradores podem instalar agentes. Solicite ao Admin.')
+      return
+    }
+    if (item.instalado) return
+    if (item.status === 'em_desenvolvimento') {
+      notify('Este agente ainda está em desenvolvimento e não pode ser instalado.')
+      return
+    }
+
+    setInstalandoId(item.id)
+    try {
+      await apiFetch('/api/agentes-contratados', {
+        method: 'POST',
+        body: { agente_id: item.id },
+      })
+      await carregarCatalogo()
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Não foi possível instalar o agente')
+    } finally {
+      setInstalandoId(null)
+    }
+  }
+
+  function usarAgente(item: ItemCatalogo) {
+    if (!item.agente_contratado_id) {
+      navigate('/agentes')
+      return
+    }
+    const slug = toAgentSlug(item.nome_agente) || `agente-${item.agente_contratado_id}`
+    sessionStorage.setItem('selected_contracted_agent_id', item.agente_contratado_id)
+    navigate(`/agente/${slug}`, {
+      state: { contractedAgentId: item.agente_contratado_id },
+    })
+  }
+
+  return (
+    <main className={`store-page ${isSidebarOpen ? '' : 'sidebar-hidden'}`}>
+      <AppSidebar active="store" />
+
+      <section className="store-content">
+        <AppHamburger
+          isSidebarOpen={isSidebarOpen}
+          onToggle={() => setIsSidebarOpen((prev) => !prev)}
+        />
+        <AppPageHeader breadcrumb="AI Store" title="AI Store" />
+
+        <div className="store-view">
+          <header className="store-hero">
+            <div className="store-hero-copy">
+              <span className="store-hero-eyebrow">Ecossistema de agentes</span>
+              <h2>Encontre a inteligência certa para cada desafio</h2>
+              <p>Agentes prontos para acelerar rotinas, análises e decisões — sem depender de um projeto de TI.</p>
+              <div className="store-hero-stats" aria-label="Resumo da AI Store">
+                <span><strong>{itens.length}</strong> agentes no catálogo</span>
+                <span><strong>{itens.filter((item) => item.instalado).length}</strong> ativos na sua empresa</span>
+              </div>
+            </div>
+            {isAdmin && (
+              <button type="button" className="store-hero-btn" onClick={() => navigate("/administracao/agentes")}>
+                <span aria-hidden="true">＋</span> Publicar agente
+              </button>
+            )}
+          </header>
+
+          <section className="store-toolbar">
+            <label className="store-search-wrap">
+              <span aria-hidden="true">⌕</span>
+              <input type="search" className="store-search" placeholder="Buscar agente por nome ou função..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </label>
+            <div className="store-categories" aria-label="Categorias">
+              <button type="button" className={categoria === 'todas' ? 'is-active' : ''} onClick={() => setCategoria('todas')}>Todos</button>
+              {categoriasDisponiveis.map((cat) => (
+                <button key={cat} type="button" className={categoria === cat ? 'is-active' : ''} onClick={() => setCategoria(cat)}>{cat}</button>
+              ))}
+            </div>
+          </section>
+
+          {carregando && <p className="store-status">Carregando catálogo...</p>}
+          {erro && <p className="store-status store-status-error">{erro}</p>}
+
+          {!carregando && !erro && filtrados.length === 0 && (
+            <div className="store-empty">
+              {itens.length === 0 ? (
+                <>
+                  <p>O catálogo está vazio.</p>
+                  {isAdmin ? (
+                    <button type="button" onClick={() => navigate('/administracao/agentes')}>
+                      Cadastrar primeiro agente
+                    </button>
+                  ) : (
+                    <p>Peça ao administrador para publicar agentes.</p>
+                  )}
+                </>
+              ) : (
+                <p>Nenhum agente corresponde à busca/filtro.</p>
+              )}
+            </div>
+          )}
+
+          {!carregando && !erro && instalados.length > 0 && (
+            <section className="store-section">
+              <div className="store-section-head"><h2>Seus agentes</h2><span>{instalados.length} {instalados.length === 1 ? 'contratado' : 'contratados'}</span></div>
+              <div className="store-grid store-grid-hired">
+                {instalados.map((item, index) => {
+                  const nivel = item.nivel_comercial || nivelAgente(item.nome_agente)
+                  return (
+                    <article key={item.id} className="store-agent-card">
+                      <div className="store-agent-top">
+                        <div className="store-avatar" style={{ background: CORES_AVATAR[index % CORES_AVATAR.length] }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
+                        <div className="store-agent-identity">
+                          <h3>{item.nome_agente}</h3>
+                          <div className="store-agent-role"><span className={`store-tier store-tier-${nivel.toLowerCase()}`}>{nivel}</span>{item.categoria || 'Geral'}</div>
+                        </div>
+                        <span className="store-status-badge">Ativo</span>
+                      </div>
+                      <p className="store-agent-description">{item.descricao || 'Sem descrição.'}</p>
+                      <button type="button" className="store-btn-primary store-btn-block" onClick={() => usarAgente(item)}><span>Abrir conversa</span><span aria-hidden="true">→</span></button>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {!carregando && !erro && disponiveis.length > 0 && (
+            <section className="store-section">
+              <div className="store-section-head"><h2>Explorar mais agentes</h2><span>{disponiveis.length} {disponiveis.length === 1 ? 'agente' : 'agentes'} — A AI Store cresce continuamente</span></div>
+              <div className="store-grid store-grid-catalog">
+                {disponiveisPagina.map((item, index) => {
+                  const emDesenvolvimento = item.status === 'em_desenvolvimento'
+                  return (
+                  <article key={item.id} className={`store-catalog-card${emDesenvolvimento ? ' store-catalog-card-dev' : ''}`}>
+                    <div className="store-catalog-top">
+                      <div className="store-avatar" style={{ background: CORES_AVATAR[index % CORES_AVATAR.length] }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
+                      <span className={`store-tier store-tier-${(item.nivel_comercial || nivelAgente(item.nome_agente)).toLowerCase()}`}>{item.nivel_comercial || nivelAgente(item.nome_agente)}</span>
+                    </div>
+                    <div className="store-catalog-heading">
+                      <span className="store-catalog-category">{item.categoria || "Geral"}</span>
+                      <h3>{item.nome_agente}</h3>
+                      {emDesenvolvimento && <span className="store-dev-badge">Em desenvolvimento</span>}
+                    </div>
+                    <p>{item.descricao || 'Sem descrição.'}</p>
+                    <div className="store-catalog-foot">
+                      {emDesenvolvimento ? (
+                        <span className="store-dev-note">Em breve disponível</span>
+                      ) : (
+                        <>
+                          <span className="store-catalog-price">{formatCurrencyBRL(item.preco_mensal)}<small>/mês</small></span>
+                          {isAdmin ? (
+                            <button type="button" className="store-btn-gold" disabled={instalandoId === item.id} onClick={() => void instalar(item)}>
+                            {instalandoId === item.id ? 'Instalando...' : 'Contratar'}
+                            </button>
+                          ) : (
+                            <button type="button" className="store-btn-muted" disabled>Solicite ao Admin</button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </article>
+                  )
+                })}
+              </div>
+
+              {totalPaginas > 1 && (
+                <nav className="store-pagination" aria-label="Paginação de agentes">
+                  <button
+                    type="button"
+                    className="store-pagination-nav"
+                    disabled={paginaAtual === 1}
+                    onClick={() => setPaginaAtual((p) => Math.max(1, p - 1))}
+                  >
+                    <span aria-hidden="true">←</span> Anterior
+                  </button>
+                  <div className="store-pagination-pages">
+                    {paginasVisiveis(paginaAtual, totalPaginas).map((p, i) =>
+                      p === 'ellipsis' ? (
+                        <span key={`ellipsis-${i}`} className="store-pagination-ellipsis" aria-hidden="true">…</span>
+                      ) : (
+                        <button
+                          key={p}
+                          type="button"
+                          className={p === paginaAtual ? 'is-active' : ''}
+                          aria-current={p === paginaAtual ? 'page' : undefined}
+                          onClick={() => setPaginaAtual(p)}
+                        >
+                          {p}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="store-pagination-nav"
+                    disabled={paginaAtual === totalPaginas}
+                    onClick={() => setPaginaAtual((p) => Math.min(totalPaginas, p + 1))}
+                  >
+                    Próxima <span aria-hidden="true">→</span>
+                  </button>
+                </nav>
+              )}
+            </section>
+          )}
+        </div>
+      </section>
+    </main>
+  )
+}

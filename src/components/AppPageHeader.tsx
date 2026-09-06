@@ -80,13 +80,13 @@ export default function AppPageHeader({
         ref={userDropdownRef}
         aria-expanded={isUserDropdownOpen}
       >
-        <span className="dashboard-user-avatar dashboard-user-avatar--initials" aria-hidden="true">
-          {initials}
-        </span>
         <div className="dashboard-user-info">
           <span className="dashboard-user-name">{fullName}</span>
           <span className="dashboard-user-role">{role}</span>
         </div>
+        <span className="dashboard-user-avatar dashboard-user-avatar--initials" aria-hidden="true">
+          {initials}
+        </span>
         <ChevronDown className="dashboard-user-chevron" />
         {isUserDropdownOpen && (
           <div className="dashboard-user-dropdown">
