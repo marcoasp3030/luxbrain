@@ -1515,6 +1515,10 @@
 
 .chat-msg-attachment { padding: 8px; }
 
+.chat-attachment-caption {
+  margin-bottom: 8px;
+}
+
 .chat-attachment-card {
   width: min(280px, 100%);
   padding: 10px;

@@ -109,7 +109,6 @@
 }
 
 .agentes-card {
-  --agent-accent: var(--purple-600);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -119,14 +118,6 @@
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 1px 2px rgb(58 44 82 / 6%), 0 8px 24px rgb(58 44 82 / 6%);
-}
-
-.agentes-card-b {
-  --agent-accent: var(--sage);
-}
-
-.agentes-card-c {
-  --agent-accent: var(--teal, #3e6b72);
 }
 
 .agentes-card-top {
@@ -143,7 +134,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--agent-accent);
+  /* cor real vem inline (getLevelAvatarColor) — este é só o fallback antes
+     do JS aplicar o estilo. */
+  background: var(--purple-600);
   color: var(--surface);
   font-family: var(--font-display);
   font-size: 15px;

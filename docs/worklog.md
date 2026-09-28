@@ -1,5 +1,67 @@
 # Worklog — Luxbrain
 
+## [2026-09-28 15:18] — Commit do estado atual para GitHub
+- **Autor:** Cursor Grok 4.6
+- **Objetivo:** Versionar o working tree (código/docs/testes) para push; commit/push não mexem no Docker/Apache.
+- **Arquivos alterados:** working tree já existente (app, src, docs, tests, scripts) — commit único
+- **Resumo das mudanças:** Sobe política/SMTP/store/usuários/chat e evidências FFuF. Fora: `.env`, `.claude/`.
+- **Decisões e justificativas:** GitHub só guarda código; produção continua nos containers atuais.
+- **Comandos executados:** `git add` seletivo + `git commit` + `git push -u origin HEAD`
+- **Erros e resoluções:** —
+- **Pendências / TODO:** conferir repo no GitHub após o push
+- **Próximos passos:** —
+
+## [2026-09-22 18:05] — IPs públicos no relatório de evidências
+- **Autor:** Cursor Grok 4.6
+- **Objetivo:** Incluir os IPs públicos visíveis no Apache para investigação.
+- **Arquivos alterados:**
+  - `docs/evidencias-ips-publicos-2026-09-22.csv` — criado — 131 IPs, hits, UA, paths
+  - `docs/evidencias-ataque-ffuf-2026-09-22.md` — seções 5.2/5.3 com lista plana e prioridade
+- **Resumo das mudanças:** Extraído do access log do dia 22/09 (sem 10.0.0.1). FFuF continua só no NAT.
+- **Decisões e justificativas:** CSV para o firewall; tabela de prioridade para não misturar visitante com scanner.
+- **Comandos executados:** parse Python do luxbrain_access.log → 131 IPs / 843 hits
+- **Erros e resoluções:** —
+- **Pendências / TODO:** IP público do FFuF só no gateway 10.0.0.1
+- **Próximos passos:** cruzar 443→10.0.0.227 no firewall 06:01–20:49 UTC
+
+## [2026-09-22 17:49] — Relatório de evidências do incidente Apache/FFuF
+- **Autor:** Cursor Grok 4.6
+- **Objetivo:** Gerar o log/relatório das evidências coletadas na queda do site.
+- **Arquivos alterados:**
+  - `docs/evidencias-ataque-ffuf-2026-09-22.md` — criado — IPs, horários, trechos de log, volume FFuF, NAT 10.0.0.1
+- **Resumo das mudanças:** Consolidação forense do diagnóstico (Docker ok, Apache prefork esgotado, 507k hits FFuF via gateway).
+- **Decisões e justificativas:** Relatório em `docs/` para auditoria; IP real do atacante continua só no firewall.
+- **Comandos executados:** grep/awk nos logs Apache → OK
+- **Erros e resoluções:** —
+- **Pendências / TODO:** log de NAT no 10.0.0.1; fila TCP 443 ainda alta na recoleta 17:49
+- **Próximos passos:** WAF/rate-limit na borda
+
+## [2026-09-22 16:59] — Site caiu de novo: anti-flood no Apache
+- **Autor:** Cursor Grok 4.6
+- **Objetivo:** Site voltou e parou de novo; impedir o scanner de esgotar workers.
+- **Arquivos alterados:**
+  - `docs/apache-anti-flood.conf` — criado — Timeout 25s, bloqueio de UA FFuF/sqlmap/etc.
+  - `/etc/apache2/conf-available/anti-flood.conf` — instalado + `a2enconf`
+  - `/etc/apache2/mods-enabled/mpm_prefork.conf` — ServerLimit/MaxRequestWorkers 180, recycle de filhos
+  - `/etc/apache2/sites-available/000-luxbrain-le-ssl.conf` — KeepAlive Off + ProxyTimeout 30
+- **Resumo das mudanças:** Restart sozinho não bastava: FFuF reenchia os 150 workers em ~24s. Agora o UA do scanner toma 403 e conexões ociosas caem em 25s.
+- **Decisões e justificativas:** Não deu para ir a mpm_event (showroom usa mod_php). Não banir 10.0.0.1 (é NAT de todo o tráfego).
+- **Comandos executados:** configtest Syntax OK; restart apache2 → active; HTTPS `/api/status` 200; UA FFuF 403
+- **Erros e resoluções:** `sudo tee` na primeira tentativa escreveu lixo no mpm_prefork e o Apache parou; restaurado com `cp` a partir de arquivo em `/tmp`.
+- **Pendências / TODO:** WAF/rate-limit de verdade; trocar senha de sudo (foi usada no chat)
+- **Próximos passos:** monitorar workers nos próximos minutos
+
+## [2026-09-22 16:57] — Site fora do ar: Apache sem workers
+- **Autor:** Cursor Grok 4.6
+- **Objetivo:** Diagnosticar e restabelecer https://luxbrain.luxtia.ia.br
+- **Arquivos alterados:** nenhum
+- **Resumo das mudanças:** Docker (api/frontend/postgres/worker) estava saudável. Apache prefork esgotou MaxRequestWorkers=150 (log 06:01) com ~350 conexões na 443; access log recente dominado por scanner FFuF. `systemctl restart apache2` restabeleceu o site.
+- **Decisões e justificativas:** Restart imediato para devolver o serviço; hardening (mpm_event, Timeout, WAF) fica para depois.
+- **Comandos executados:** restart apache2 → OK; curl HTTPS `/api/status` e `/` → 200
+- **Erros e resoluções:** timeout em 80/443 mesmo local; causa = fila Apache cheia, não a API
+- **Pendências / TODO:** migrar de prefork para mpm_event; reduzir Timeout; rate-limit/WAF contra scanner
+- **Próximos passos:** hardening Apache para não cair de novo no próximo flood
+
 ## [2026-07-31 19:58] — UI aceite de política mais legível
 - **Autor:** Auto (Composer)
 - **Objetivo:** Corrigir política “oculta” / pouco legível na tela de aceite.

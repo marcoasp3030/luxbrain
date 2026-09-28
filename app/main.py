@@ -14,6 +14,7 @@ from app.seed import garantir_admin_inicial, garantir_agente_custos_inicial
 from app.routers.configuracoes import garantir_tabela_configuracoes
 from app.routers.agentes import garantir_coluna_categoria_agentes
 from app.routers.auth import garantir_colunas_aceite_politica, garantir_coluna_senha_alterada_em
+from app.routers.usuarios import garantir_papel_colaborador
 from app.servicos.multitenancy import garantir_estrutura_multitenant
 from app.servicos.rate_limit import limitador_global_ip, obter_ip_cliente
 from app.servicos.telemetria_chat import garantir_estrutura_telemetria_chat
@@ -142,6 +143,11 @@ async def lifespan(_app: FastAPI):
         garantir_coluna_senha_alterada_em()
     except Exception as exc:
         print(f"[auth] falha ao garantir coluna senha_alterada_em: {exc}")
+
+    try:
+        garantir_papel_colaborador()
+    except Exception as exc:
+        print(f"[usuarios] falha ao renomear papel Operacional -> Colaborador: {exc}")
 
     sessao = SessionLocal()
     try:

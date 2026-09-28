@@ -1,12 +1,16 @@
 """Conversas persistentes com agentes contratados."""
 
 import asyncio
+import base64
 from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import ipaddress
 from pathlib import Path
+import socket
 import time
+from urllib.parse import urlparse
 from uuid import UUID, uuid4
 
 import filetype
@@ -55,6 +59,11 @@ MAX_ANEXO_BYTES = 20 * 1024 * 1024
 # arquivo legítimo do que de bloquear algo perigoso. Ver docs/analise-
 # seguranca-escala-2026-09-05.md, item #10.
 ANEXO_MAGIC_BYTES_VERIFICAVEL = {".png", ".jpg", ".pdf"}
+# Um agente pode devolver gráfico/CSV/PDF/planilha junto da resposta de
+# texto (ver _extrair_arquivo_resposta) — reaproveita os mesmos tipos e o
+# mesmo limite de tamanho já aceitos quando é o USUÁRIO quem envia um anexo,
+# em vez de criar uma segunda lista de regras pra manter sincronizada.
+_MEDIA_TYPE_POR_EXTENSAO = {extensao: media_type for media_type, extensao in ANEXO_TYPES.items()}
 
 
 def _extensao_bate_com_conteudo_real(extensao: str, conteudo: bytes) -> bool:
@@ -508,13 +517,140 @@ def _payload_skyone(
     return payload
 
 
+def _extrair_arquivo_resposta(data: object) -> dict[str, str | None] | None:
+    """Extrai a especificação de um arquivo (gráfico/CSV/PDF/planilha) que o
+    agente devolveu junto da resposta — por URL (o backend baixa e guarda
+    como qualquer outro anexo, ver `_baixar_e_salvar_arquivo_resposta`) ou
+    por base64 embutido no próprio JSON do webhook. Contrato documentado em
+    Configurações > Documentação. Aceita nomes de campo em inglês e
+    português pelo mesmo motivo de `_extrair_resposta`: cada workflow
+    (n8n/Skyone/Make) tende a nomear diferente."""
+    if not isinstance(data, dict):
+        return None
+    nome = None
+    for key in ("file_name", "arquivo_nome", "filename"):
+        valor = data.get(key)
+        if isinstance(valor, str) and valor.strip():
+            nome = valor.strip()
+            break
+    tipo = None
+    for key in ("file_type", "arquivo_tipo", "content_type", "mime_type"):
+        valor = data.get(key)
+        if isinstance(valor, str) and valor.strip():
+            tipo = valor.strip()
+            break
+    for key in ("file_url", "arquivo_url"):
+        valor = data.get(key)
+        if isinstance(valor, str) and valor.strip():
+            return {"modo": "url", "url": valor.strip(), "nome": nome, "tipo": tipo}
+    for key in ("file_base64", "arquivo_base64"):
+        valor = data.get(key)
+        if isinstance(valor, str) and valor.strip():
+            return {"modo": "base64", "base64": valor.strip(), "nome": nome, "tipo": tipo}
+    return None
+
+
+def _extensao_do_arquivo_resposta(tipo: str | None, nome: str | None) -> str | None:
+    if tipo:
+        extensao = ANEXO_TYPES.get(tipo.split(";")[0].strip().lower())
+        if extensao:
+            return extensao
+    if nome:
+        sufixo = Path(nome).suffix.lower()
+        if sufixo in _MEDIA_TYPE_POR_EXTENSAO:
+            return sufixo
+    return None
+
+
+def _url_arquivo_e_segura(url: str) -> bool:
+    """HTTPS, sem credenciais embutidas (mesma linha de `_validar_url_webhook`
+    em app/routers/agentes.py) e sem resolver pra IP privado/loopback/link-
+    local — mitiga SSRF, já que aqui não dá pra restringir a um allowlist de
+    hosts fechado como WEBHOOK_HOSTS_PERMITIDOS (o arquivo pode estar em
+    qualquer storage de terceiro: S3, Google Drive, o próprio storage do
+    n8n...). Não elimina 100% o risco: a checagem de IP roda antes da
+    conexão, não fica pinada nela, então não cobre DNS rebinding — mitiga o
+    caso comum (URL apontando pra rede interna ou metadata da nuvem), não é
+    prova contra um atacante ativo controlando o DNS em tempo real."""
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").strip()
+    if parsed.scheme != "https" or not host or parsed.username or parsed.password:
+        return False
+    try:
+        enderecos = socket.getaddrinfo(host, None)
+    except socket.gaierror:
+        return False
+    for endereco in enderecos:
+        ip = ipaddress.ip_address(endereco[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            return False
+    return True
+
+
+async def _baixar_e_salvar_arquivo_resposta(
+    especificacao: dict[str, str | None],
+    tenant_id: UUID,
+) -> tuple[dict[str, object] | None, str | None]:
+    """Materializa o arquivo que o agente devolveu no mesmo armazenamento e
+    sob as mesmas regras dos anexos que o usuário envia (extensão permitida,
+    limite de 20 MB, magic bytes onde dá pra verificar). Nunca lança: um
+    arquivo malformado/indisponível não pode derrubar a resposta de texto
+    que já veio junto — só perde o anexo."""
+    try:
+        if especificacao["modo"] == "url":
+            url = especificacao["url"]
+            if not url or not _url_arquivo_e_segura(url):
+                return None, "URL de arquivo recusada (precisa ser HTTPS e não pode apontar para rede interna)"
+            async with httpx.AsyncClient(timeout=config.webhook_timeout_segundos, follow_redirects=False) as client:
+                resposta_http = await client.get(url)
+            if not resposta_http.is_success:
+                return None, f"Não foi possível baixar o arquivo do agente ({resposta_http.status_code})"
+            if len(resposta_http.content) > MAX_ANEXO_BYTES:
+                return None, "O arquivo devolvido pelo agente ultrapassa 20 MB"
+            conteudo = resposta_http.content
+            tipo_declarado = especificacao["tipo"] or resposta_http.headers.get("content-type", "").split(";")[0].strip()
+        else:
+            try:
+                conteudo = base64.b64decode(especificacao["base64"] or "", validate=True)
+            except Exception:
+                return None, "Arquivo em base64 inválido"
+            tipo_declarado = especificacao["tipo"]
+
+        if not conteudo:
+            return None, "Arquivo vazio"
+        if len(conteudo) > MAX_ANEXO_BYTES:
+            return None, "O arquivo devolvido pelo agente ultrapassa 20 MB"
+
+        extensao = _extensao_do_arquivo_resposta(tipo_declarado, especificacao["nome"])
+        if not extensao:
+            return None, "Tipo de arquivo não suportado"
+        if not _extensao_bate_com_conteudo_real(extensao, conteudo):
+            return None, "O conteúdo do arquivo não corresponde ao tipo declarado"
+
+        media_type = _MEDIA_TYPE_POR_EXTENSAO[extensao]
+        nome_original = _nome_download_seguro(Path(especificacao["nome"] or f"arquivo{extensao}").name)
+        nome_arquivo = f"{uuid4().hex}{extensao}"
+        await asyncio.to_thread(anexo_storage.salvar, nome_arquivo, conteudo, media_type, str(tenant_id))
+        return {
+            "nome_original": nome_original,
+            "nome_arquivo": nome_arquivo,
+            "tipo": media_type,
+            "tamanho": len(conteudo),
+        }, None
+    except httpx.TimeoutException:
+        return None, "O agente demorou mais que o limite configurado para entregar o arquivo"
+    except Exception as exc:
+        return None, f"Erro ao processar o arquivo devolvido pelo agente: {exc}"
+
+
 async def _responder_webhook(
     url_webhook: str,
     payload: dict[str, str],
     token: str | None,
-) -> tuple[str | None, str | None]:
+    tenant_id: UUID | None = None,
+) -> tuple[str | None, dict[str, object] | None, str | None]:
     if url_webhook.startswith("interno://"):
-        return ("Olá! Sou o agente de custos e preços. A integração completa de IA será ativada em breve. Enquanto isso, cadastre produtos e categorias para análises detalhadas.", None)
+        return ("Olá! Sou o agente de custos e preços. A integração completa de IA será ativada em breve. Enquanto isso, cadastre produtos e categorias para análises detalhadas.", None, None)
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -528,13 +664,25 @@ async def _responder_webhook(
         except Exception:
             data = response.text
         if not response.is_success:
-            return None, f"Erro do webhook ({response.status_code})"
+            return None, None, f"Erro do webhook ({response.status_code})"
+
         answer = _extrair_resposta(data)
-        return (answer, None) if answer else (None, "Resposta inválida do webhook")
+        arquivo_info: dict[str, object] | None = None
+        especificacao = _extrair_arquivo_resposta(data)
+        if especificacao and tenant_id is not None:
+            arquivo_info, arquivo_erro = await _baixar_e_salvar_arquivo_resposta(especificacao, tenant_id)
+            if not arquivo_info and arquivo_erro:
+                # Não derruba a resposta de texto por causa do anexo — só
+                # registra pra investigar depois (ex.: URL de arquivo caiu,
+                # storage do agente fora do ar).
+                print(f"[chat] agente devolveu arquivo mas não foi possível salvar: {arquivo_erro}")
+        if not answer and arquivo_info:
+            answer = f"Arquivo: {arquivo_info['nome_original']}"
+        return (answer, arquivo_info, None) if answer else (None, None, "Resposta inválida do webhook")
     except httpx.TimeoutException:
-        return None, "O agente demorou mais que o limite configurado para responder"
+        return None, None, "O agente demorou mais que o limite configurado para responder"
     except Exception as exc:
-        return None, f"Erro de conexão com o webhook: {exc}"
+        return None, None, f"Erro de conexão com o webhook: {exc}"
 
 def _associar_conversas_legadas(
     sessao: Session,
@@ -603,10 +751,12 @@ async def _processar_execucao(
     try:
         url_webhook_validada = _validar_url_webhook(agente.url_webhook)
     except HTTPException as exc:
-        answer, erro = None, str(exc.detail)
+        answer, arquivo_info, erro = None, None, str(exc.detail)
     else:
         inicio_webhook = time.perf_counter()
-        answer, erro = await _responder_webhook(url_webhook_validada, payload, None)
+        answer, arquivo_info, erro = await _responder_webhook(
+            url_webhook_validada, payload, None, usuario.empresa_id
+        )
         duracao_ms = round((time.perf_counter() - inicio_webhook) * 1000)
 
     # A conversa pode ter sido apagada em outra aba enquanto o webhook respondia.
@@ -631,6 +781,10 @@ async def _processar_execucao(
             status_processamento="concluida",
             mensagem_origem_id=mensagem_atual.id,
             processado_em=func.now(),
+            anexo_nome_original=arquivo_info["nome_original"] if arquivo_info else None,
+            anexo_nome_arquivo=arquivo_info["nome_arquivo"] if arquivo_info else None,
+            anexo_tipo=arquivo_info["tipo"] if arquivo_info else None,
+            anexo_tamanho=arquivo_info["tamanho"] if arquivo_info else None,
         )
         sessao.add(resposta)
 

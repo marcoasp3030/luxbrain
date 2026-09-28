@@ -14,6 +14,7 @@ export type SidebarActiveItem =
   | 'empresas'
   | 'armazenamento'
   | 'configuracoes'
+  | 'perfil'
 
 type AppSidebarProps = {
   active: SidebarActiveItem

@@ -15,6 +15,8 @@ import Governanca from './pages/Governanca'
 import Store from './pages/Store'
 import Empresas from './pages/Empresas'
 import Armazenamento from './pages/Armazenamento'
+import Perfil from './pages/Perfil'
+import NotFound from './pages/NotFound'
 import PlatformAdminRoute from './components/PlatformAdminRoute'
 import AppNotifications from './components/AppNotifications'
 
@@ -64,6 +66,14 @@ function App() {
           element={
             <ProtectedRoute>
               <AgenteChat />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <ProtectedRoute>
+              <Perfil />
             </ProtectedRoute>
           }
         />
@@ -177,6 +187,7 @@ function App() {
             <ProtectedRoute><PlatformAdminRoute><Configuracoes /></PlatformAdminRoute></ProtectedRoute>
           }
         />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </AuthProvider>
   )

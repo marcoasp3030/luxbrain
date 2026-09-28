@@ -74,8 +74,8 @@ type ConfigSecao =
   | 'documentacao'
 
 const DEFAULT_USUARIOS: UsuariosPerfis = {
-  descricao_admin: 'Acesso total: usuários, agentes, financeiro e configurações.',
-  descricao_operacional: 'Acesso operacional: dashboard, agentes liberados e chat.',
+  descricao_admin: 'Acesso total: usuários, agentes, financeiro e configurações. Único perfil que pode contratar ou cancelar agentes na AI Store.',
+  descricao_operacional: 'Acesso a dashboard, agentes já contratados e chat. Não pode contratar nem cancelar agentes — precisa pedir a um Admin.',
   permitir_auto_cadastro: false,
 }
 
@@ -469,7 +469,7 @@ export default function Configuracoes() {
                 </article>
 
                 <article className="config-perfil-card">
-                  <h3>Operacional</h3>
+                  <h3>Colaborador</h3>
                   <label className="config-field">
                     <span>Descrição do perfil</span>
                     <textarea
@@ -1055,6 +1055,47 @@ export default function Configuracoes() {
                 </div>
 
                 <div className="config-docs-section">
+                  <h3>Devolvendo um arquivo junto da resposta <span className="config-docs-badge">opcional</span></h3>
+                  <p>
+                    Além do texto, o agente pode devolver um gráfico, CSV, PDF ou planilha — aparece na
+                    conversa como imagem inline (PNG/JPG) ou como um cartão de download, do mesmo jeito
+                    que um anexo enviado pelo usuário. É opcional e funciona <strong>junto</strong> com o
+                    texto (ex.: <code>reply</code> = &quot;Aqui está o gráfico solicitado.&quot; + o arquivo).
+                    Dois formatos aceitos — use o que for mais prático no seu workflow:
+                  </p>
+                  <p className="config-docs-keys">
+                    <strong>Por URL:</strong> <code>file_url</code> / <code>arquivo_url</code> — o arquivo já
+                    hospedado em algum lugar (S3, Google Drive, storage do n8n...). A API baixa e guarda uma
+                    cópia própria. Precisa ser <strong>HTTPS</strong> e não pode apontar para rede interna.
+                  </p>
+                  <pre className="config-docs-code">{`{
+  "reply": "Aqui está o gráfico de vendas do último trimestre.",
+  "file_url": "https://seu-storage.exemplo/graficos/vendas-q3.png",
+  "file_name": "vendas-q3.png"
+}`}</pre>
+                  <p className="config-docs-keys">
+                    <strong>Por base64:</strong> <code>file_base64</code> / <code>arquivo_base64</code> — o
+                    conteúdo do arquivo já codificado, embutido na própria resposta (sem precisar hospedar em
+                    lugar nenhum). Melhor para arquivos pequenos — deixa a resposta do webhook maior.
+                  </p>
+                  <pre className="config-docs-code">{`{
+  "reply": "Segue a planilha com o detalhamento.",
+  "file_base64": "iVBORw0KGgoAAAANSUhEUgAA...",
+  "file_name": "detalhamento.xlsx",
+  "file_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+}`}</pre>
+                  <p>
+                    <code>file_name</code>/<code>arquivo_nome</code> é opcional (mas recomendado — define o
+                    nome mostrado e ajuda a inferir o tipo). <code>file_type</code>/<code>arquivo_tipo</code>{' '}
+                    (também aceita <code>content_type</code>/<code>mime_type</code>) é obrigatório só no modo
+                    base64 se o nome do arquivo não tiver uma extensão reconhecível. Mesmos tipos e limite de
+                    tamanho aceitos do lado do usuário: PDF, TXT, CSV, XLS/XLSX, DOC/DOCX, PNG ou JPG, até{' '}
+                    <strong>20 MB</strong>. Se o arquivo vier num formato não suportado, numa URL recusada ou
+                    o download falhar, a resposta de texto ainda chega normalmente — só o anexo é perdido.
+                  </p>
+                </div>
+
+                <div className="config-docs-section">
                   <h3>Checklist rápido para configurar um novo agente</h3>
                   <ul className="config-docs-list">
                     <li>URL HTTPS pública, sem usuário/senha embutidos na própria URL</li>
@@ -1062,6 +1103,7 @@ export default function Configuracoes() {
                     <li>Responder em até 120s (ideal: bem menos, para boa experiência do usuário)</li>
                     <li>Tratar os 3 tipos (<code>text</code>/<code>audio</code>/<code>arquivo</code>) ou ao menos ignorar com uma resposta educada os que não processa ainda</li>
                     <li>Baixar <code>audio_url</code>/<code>arquivo_url</code> dentro da janela de 15 minutos — depois disso o link expira</li>
+                    <li>Devolver <code>file_url</code>/<code>file_base64</code> junto da resposta se o agente precisar entregar gráfico/CSV/PDF/planilha (opcional)</li>
                     <li>Use <strong>Administração → Publicar agentes → Testar conexão</strong> para validar antes de liberar aos usuários</li>
                   </ul>
                 </div>

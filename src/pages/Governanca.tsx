@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch, ApiErro, UsuarioApi } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
 import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
@@ -42,6 +43,14 @@ type RegrasLiberacao = {
 
 export default function Governanca() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  // "Publicar agentes", "Regras de bloqueio", "Políticas de uso" e "Perfis"
+  // são telas exclusivas do admin da plataforma (PlatformAdminRoute em
+  // App.tsx) — e regras de liberação/preços são configuração global, não por
+  // empresa (ver CLAUDE.md item #3). Pra um Admin de empresa-cliente, esses
+  // atalhos só levam a telas bloqueadas ou mostram regras que não são "da
+  // empresa dele" — por isso ficam escondidos aqui, não só desabilitados.
+  const isPlatformAdmin = Boolean(user?.platformAdmin)
   const [isSidebarOpen, setIsSidebarOpen] = useResponsiveSidebar()
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
@@ -59,12 +68,15 @@ export default function Governanca() {
       setCarregando(true)
       setErro(null)
       try {
+        // Regras de liberação são configuração global da plataforma, não da
+        // empresa — só o admin da plataforma tem uma tela pra editá-las, então
+        // só ele precisa desse fetch (ver isPlatformAdmin acima).
         const [statusRes, usuariosRes, agentesRes, kpisRes, regrasRes] = await Promise.all([
           apiFetch<StatusApi>('/api/status', { autenticado: false }),
           apiFetch<UsuarioApi[]>('/api/usuarios'),
           apiFetch<AgenteApi[]>('/api/agentes-contratados'),
           apiFetch<DashboardKpis>('/api/dashboard/kpis'),
-          apiFetch<RegrasLiberacao>('/api/configuracoes/regras-liberacao'),
+          isPlatformAdmin ? apiFetch<RegrasLiberacao>('/api/configuracoes/regras-liberacao') : Promise.resolve(null),
         ])
         if (cancelado) return
         setStatus(statusRes)
@@ -84,14 +96,14 @@ export default function Governanca() {
     return () => {
       cancelado = true
     }
-  }, [])
+  }, [isPlatformAdmin])
 
   const resumoUsuarios = useMemo(() => {
     const ativos = usuarios.filter((u) => u.status === 'Ativo').length
     const admins = usuarios.filter((u) => u.papel === 'Admin').length
-    const operacionais = usuarios.filter((u) => u.papel === 'Operacional').length
+    const colaboradores = usuarios.filter((u) => u.papel === 'Colaborador').length
     const inativos = usuarios.filter((u) => u.status === 'Inativo').length
-    return { total: usuarios.length, ativos, admins, operacionais, inativos }
+    return { total: usuarios.length, ativos, admins, colaboradores, inativos }
   }, [usuarios])
 
   const regrasAtivas = useMemo(() => {
@@ -137,7 +149,7 @@ export default function Governanca() {
                   <span className="governanca-kpi-label">Usuários ativos</span>
                   <strong className="governanca-kpi-value">{resumoUsuarios.ativos}</strong>
                   <span className="governanca-kpi-meta">
-                    {resumoUsuarios.admins} admin · {resumoUsuarios.operacionais} operacional
+                    {resumoUsuarios.admins} admin · {resumoUsuarios.colaboradores} colaborador(es)
                   </span>
                 </article>
                 <article className="governanca-kpi">
@@ -256,17 +268,21 @@ export default function Governanca() {
                       <h2>Agentes publicados</h2>
                       <p>Visíveis na página Agentes para os usuários.</p>
                     </div>
-                    <button
-                      type="button"
-                      className="governanca-btn"
-                      onClick={() => navigate('/administracao/agentes')}
-                    >
-                      Publicar agentes
-                    </button>
+                    {isPlatformAdmin && (
+                      <button
+                        type="button"
+                        className="governanca-btn"
+                        onClick={() => navigate('/administracao/agentes')}
+                      >
+                        Publicar agentes
+                      </button>
+                    )}
                   </header>
                   {agentes.length === 0 ? (
                     <p className="governanca-empty">
-                      Nenhum agente publicado. Use o atalho para cadastrar e liberar.
+                      {isPlatformAdmin
+                        ? 'Nenhum agente publicado. Use o atalho para cadastrar e liberar.'
+                        : 'Nenhum agente publicado ainda. Fale com o administrador da plataforma.'}
                     </p>
                   ) : (
                     <ul className="governanca-agent-list">
@@ -280,60 +296,67 @@ export default function Governanca() {
                   )}
                 </article>
 
-                <article className="governanca-card">
-                  <header className="governanca-card-head">
-                    <div>
-                      <h2>Regras de liberação e bloqueio</h2>
-                      <p>Políticas de acesso atualmente configuradas.</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="governanca-btn"
-                      onClick={() => navigate('/configuracoes/regras-liberacao')}
-                    >
-                      Editar regras
-                    </button>
-                  </header>
-                  {regrasAtivas.length === 0 ? (
-                    <p className="governanca-empty">Nenhuma regra ativa no momento.</p>
-                  ) : (
-                    <ul className="governanca-rules">
-                      {regrasAtivas.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {regras?.mensagem_bloqueio && (
-                    <p className="governanca-note">
-                      Mensagem de bloqueio: “{regras.mensagem_bloqueio}”
-                    </p>
-                  )}
-                </article>
+                {isPlatformAdmin && (
+                  <article className="governanca-card">
+                    <header className="governanca-card-head">
+                      <div>
+                        <h2>Regras de liberação e bloqueio</h2>
+                        <p>Políticas de acesso atualmente configuradas.</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="governanca-btn"
+                        onClick={() => navigate('/configuracoes/regras-liberacao')}
+                      >
+                        Editar regras
+                      </button>
+                    </header>
+                    {regrasAtivas.length === 0 ? (
+                      <p className="governanca-empty">Nenhuma regra ativa no momento.</p>
+                    ) : (
+                      <ul className="governanca-rules">
+                        {regrasAtivas.map((r) => (
+                          <li key={r}>{r}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {regras?.mensagem_bloqueio && (
+                      <p className="governanca-note">
+                        Mensagem de bloqueio: “{regras.mensagem_bloqueio}”
+                      </p>
+                    )}
+                  </article>
+                )}
               </section>
 
-              <section className="governanca-actions" aria-label="Atalhos">
-                <h2>Atalhos de governança</h2>
-                <div className="governanca-actions-grid">
-                  <button type="button" onClick={() => navigate('/administracao')}>
-                    Usuários
-                  </button>
-                  <button type="button" onClick={() => navigate('/administracao/agentes')}>
-                    Publicar agentes
-                  </button>
-                  <button type="button" onClick={() => navigate('/configuracoes/regras-liberacao')}>
-                    Regras de bloqueio
-                  </button>
-                  <button type="button" onClick={() => navigate('/configuracoes/politicas-uso')}>
-                    Políticas de uso
-                  </button>
-                  <button type="button" onClick={() => navigate('/configuracoes')}>
-                    Perfis
-                  </button>
-                  <button type="button" onClick={() => navigate('/dashboard')}>
-                    Dashboard
-                  </button>
-                </div>
-              </section>
+              {/* Atalhos pra telas exclusivas do admin da plataforma (ver
+                  comentário em isPlatformAdmin) — sem sentido pro Admin de
+                  uma empresa-cliente, que só bateria em tela bloqueada. */}
+              {isPlatformAdmin && (
+                <section className="governanca-actions" aria-label="Atalhos">
+                  <h2>Atalhos de governança</h2>
+                  <div className="governanca-actions-grid">
+                    <button type="button" onClick={() => navigate('/administracao')}>
+                      Usuários
+                    </button>
+                    <button type="button" onClick={() => navigate('/administracao/agentes')}>
+                      Publicar agentes
+                    </button>
+                    <button type="button" onClick={() => navigate('/configuracoes/regras-liberacao')}>
+                      Regras de bloqueio
+                    </button>
+                    <button type="button" onClick={() => navigate('/configuracoes/politicas-uso')}>
+                      Políticas de uso
+                    </button>
+                    <button type="button" onClick={() => navigate('/configuracoes')}>
+                      Perfis
+                    </button>
+                    <button type="button" onClick={() => navigate('/dashboard')}>
+                      Dashboard
+                    </button>
+                  </div>
+                </section>
+              )}
             </>
           )}
         </section>

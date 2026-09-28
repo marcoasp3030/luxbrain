@@ -10,6 +10,7 @@ import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
 import { useResponsiveSidebar } from '../components/pageChrome'
+import { getLevelAvatarColor } from '../lib/agentLevelColors'
 import './AgenteChat.css'
 
 interface PredefinedQuestion {
@@ -144,6 +145,7 @@ interface ContractedAgent {
   id: string
   agent_name: string
   avatar_url: string | null
+  commercial_level: 'Assistente' | 'Analista' | 'Especialista'
 }
 
 interface AgenteApi {
@@ -152,6 +154,7 @@ interface AgenteApi {
   nome_agente: string
   descricao: string
   avatar_url: string | null
+  nivel_comercial: 'Assistente' | 'Analista' | 'Especialista'
 }
 
 interface MensagemApi {
@@ -402,6 +405,7 @@ export default function AgenteChat() {
           id: String(selected.id),
           agent_name: String(selected.nome_agente ?? ''),
           avatar_url: selected.avatar_url || null,
+          commercial_level: selected.nivel_comercial || 'Assistente',
         })
         sessionStorage.setItem('selected_contracted_agent_id', String(selected.id))
       } catch (err) {
@@ -1073,7 +1077,7 @@ export default function AgenteChat() {
 
         <article className="chat-card">
           <header className="chat-agent-row">
-            <span className="chat-agent-avatar" aria-hidden="true">
+            <span className="chat-agent-avatar" style={{ background: getLevelAvatarColor(contractedAgent?.commercial_level) }} aria-hidden="true">
               {contractedAgent?.avatar_url && !avatarBroken ? (
                 <img src={contractedAgent.avatar_url} alt="" onError={() => setAvatarBroken(true)} />
               ) : getAgentInitials(displayAgentName)}
@@ -1210,7 +1214,7 @@ export default function AgenteChat() {
                     {messages.map((msg, index) => {
                       const previous = messages[index - 1]
                       const showDateDivider = Boolean(msg.createdAt) && !isSameDay(previous?.createdAt, msg.createdAt)
-                      const isCopyableAgentMessage = msg.sender === 'agent' && !getAudioUrl(msg.text) && !msg.attachment
+                      const isCopyableAgentMessage = msg.sender === 'agent' && !getAudioUrl(msg.text) && Boolean(msg.text.trim())
                       return (
                         <Fragment key={msg.id}>
                           {showDateDivider && (
@@ -1221,19 +1225,38 @@ export default function AgenteChat() {
                           <div className={`chat-msg chat-msg-${msg.sender}${getAudioUrl(msg.text) ? ' chat-msg-audio' : ''}${msg.attachment ? ' chat-msg-attachment' : ''}`}>
                             {msg.sender === 'agent' && <span className="chat-msg-author">{displayAgentName}</span>}
                             {msg.attachment ? (
-                              msg.attachment.type.startsWith('image/') ? (
-                                <a href={msg.attachment.url} target="_blank" rel="noopener noreferrer" className="chat-attachment-image-link" title={msg.attachment.name}>
-                                  <img src={msg.attachment.url} alt={msg.attachment.name} className="chat-attachment-image" />
-                                </a>
-                              ) : (
-                                <a href={msg.attachment.url} target="_blank" rel="noopener noreferrer" className="chat-attachment-card" title={`Baixar ${msg.attachment.name}`}>
-                                  <span className="chat-attachment-icon" aria-hidden="true">{getFileExtensionLabel(msg.attachment.type || msg.attachment.name)}</span>
-                                  <span className="chat-attachment-info">
-                                    <span className="chat-attachment-name">{msg.attachment.name}</span>
-                                    <span className="chat-attachment-meta">{formatFileSize(msg.attachment.size)} · Baixar</span>
-                                  </span>
-                                </a>
-                              )
+                              <>
+                                {/* Anexo do USUÁRIO nunca traz texto além do próprio nome do
+                                    arquivo (redundante com o card abaixo) — só a resposta do
+                                    AGENTE pode vir com uma mensagem de verdade acompanhando o
+                                    anexo (ex.: "Aqui está o gráfico solicitado."), então só
+                                    mostra a legenda nesse caso. */}
+                                {msg.sender === 'agent' && msg.text.trim() && (
+                                  <div className="chat-msg-text chat-msg-markdown chat-attachment-caption">
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
+                                      }}
+                                    >
+                                      {normalizeAgentMarkdown(msg.text)}
+                                    </ReactMarkdown>
+                                  </div>
+                                )}
+                                {msg.attachment.type.startsWith('image/') ? (
+                                  <a href={msg.attachment.url} target="_blank" rel="noopener noreferrer" className="chat-attachment-image-link" title={msg.attachment.name}>
+                                    <img src={msg.attachment.url} alt={msg.attachment.name} className="chat-attachment-image" />
+                                  </a>
+                                ) : (
+                                  <a href={msg.attachment.url} target="_blank" rel="noopener noreferrer" className="chat-attachment-card" title={`Baixar ${msg.attachment.name}`}>
+                                    <span className="chat-attachment-icon" aria-hidden="true">{getFileExtensionLabel(msg.attachment.type || msg.attachment.name)}</span>
+                                    <span className="chat-attachment-info">
+                                      <span className="chat-attachment-name">{msg.attachment.name}</span>
+                                      <span className="chat-attachment-meta">{formatFileSize(msg.attachment.size)} · Baixar</span>
+                                    </span>
+                                  </a>
+                                )}
+                              </>
                             ) : getAudioUrl(msg.text) ? (
                               <audio className="chat-audio-player" controls preload="metadata" src={getAudioUrl(msg.text) || undefined}>Seu navegador não suporta áudio.</audio>
                             ) : msg.sender === 'agent' ? (

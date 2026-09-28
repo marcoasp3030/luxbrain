@@ -78,6 +78,11 @@ limitador_esqueci_senha_email = LimitadorTaxa(max_tentativas=3, janela_segundos=
 # flood/automação grosseira contra o endpoint.
 limitador_redefinir_senha_ip = LimitadorTaxa(max_tentativas=30, janela_segundos=300)
 
+# Trocar senha (usuário já logado, informando a senha atual): por usuário —
+# evita força bruta contra a senha atual a partir de uma sessão/token já
+# válido (ex.: dispositivo compartilhado ou deixado aberto).
+limitador_trocar_senha = LimitadorTaxa(max_tentativas=8, janela_segundos=300)
+
 # Mitigação genérica de camada 7 (scraping/flood) para toda a API — aplicada
 # como middleware em app.main, não por rota. Generoso o bastante para não
 # atrapalhar o polling normal do chat (a cada 2.5s) mesmo com várias abas

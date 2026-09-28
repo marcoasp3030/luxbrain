@@ -37,6 +37,10 @@ config = obter_configuracoes()
 def garantir_coluna_categoria_agentes() -> None:
     """Garante coluna categoria em bancos já existentes."""
     with engine.begin() as conexao:
+        # O preço acompanha o nível comercial; a antiga trava impedia corrigir
+        # tanto o catálogo quanto as contratações ao trocar de nível.
+        conexao.execute(text("DROP TRIGGER IF EXISTS trg_impedir_preco_conexoes_agentes ON conexoes_agentes"))
+        conexao.execute(text("DROP TRIGGER IF EXISTS trg_impedir_preco_agentes_contratados ON agentes_contratados"))
         conexao.execute(
             text(
                 """
@@ -151,7 +155,7 @@ def obter_avatar_agente(arquivo: str) -> FileResponse:
     return FileResponse(caminho)
 
 
-def _para_resposta(agente: AgenteContratado) -> AgenteContratadoResposta:
+def _para_resposta(agente: AgenteContratado, nivel_comercial: str = "Assistente") -> AgenteContratadoResposta:
     return AgenteContratadoResposta(
         id=agente.id,
         agente_id=agente.agente_id,
@@ -160,6 +164,7 @@ def _para_resposta(agente: AgenteContratado) -> AgenteContratadoResposta:
         avatar_url=agente.avatar_url,
         preco_mensal=agente.preco_mensal,
         criado_em=agente.criado_em,
+        nivel_comercial=nivel_comercial,  # type: ignore[arg-type]
     )
 
 
@@ -173,7 +178,16 @@ def listar_agentes_contratados(
         .where(AgenteContratado.empresa_id == usuario.empresa_id)
         .order_by(AgenteContratado.criado_em.asc())
     ).all()
-    return [_para_resposta(a) for a in agentes]
+    # nivel_comercial não é copiado pra agentes_contratados na contratação —
+    # busca em lote no catálogo (1 query) em vez de 1 query por agente.
+    niveis = dict(
+        sessao.execute(
+            select(ConexaoAgente.id, ConexaoAgente.nivel_comercial).where(
+                ConexaoAgente.id.in_({a.agente_id for a in agentes})
+            )
+        ).all()
+    )
+    return [_para_resposta(a, niveis.get(a.agente_id, "Assistente")) for a in agentes]
 
 
 @router.get("/agentes-contratados/{agente_id}", response_model=AgenteContratadoResposta)
@@ -185,7 +199,8 @@ def obter_agente_contratado(
     agente = sessao.get(AgenteContratado, agente_id)
     if not agente or agente.empresa_id != usuario.empresa_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agente não encontrado")
-    return _para_resposta(agente)
+    conexao = sessao.get(ConexaoAgente, agente.agente_id)
+    return _para_resposta(agente, conexao.nivel_comercial if conexao else "Assistente")
 
 
 @router.get("/conexoes-agentes")
@@ -260,12 +275,14 @@ def atualizar_conexao_agente(
     conexao.url_webhook = _validar_url_webhook(dados.url_webhook)
     conexao.categoria = _normalizar_categoria(dados.categoria)
     conexao.nivel_comercial = dados.nivel_comercial
+    conexao.preco_mensal = _preco_nivel(sessao, dados.nivel_comercial)
     conexao.avatar_url = dados.avatar_url
     if dados.status is not None:
         conexao.status = dados.status
     sessao.execute(update(AgenteContratado).where(AgenteContratado.agente_id == conexao.id).values(
         nome_agente=conexao.nome_agente, descricao=conexao.descricao,
         url_webhook=conexao.url_webhook, avatar_url=conexao.avatar_url,
+        preco_mensal=conexao.preco_mensal,
     ))
     sessao.commit()
     return {"id": str(conexao.id), "nome_agente": conexao.nome_agente, "descricao": conexao.descricao,

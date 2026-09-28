@@ -5,6 +5,7 @@ import { apiFetch, ApiErro, UsuarioApi } from '../lib/api'
 import { notify } from '../lib/notifications'
 import { useDialogFocus } from '../components/useDialogFocus'
 import { AVAILABLE_AGENTS, AgentId } from '../lib/agents'
+import { getLevelAvatarColor } from '../lib/agentLevelColors'
 import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
@@ -83,16 +84,22 @@ const CATEGORIAS_AGENTE = [
   'Outros',
 ] as const
 
-const FINANCE_NEXT_BILLING = '01/05/2026'
+const AGENTES_ADMIN_POR_PAGINA = 8
 
-type InvoiceStatus = 'Paga' | 'Pendente' | 'Atrasada'
-
-type InvoiceHistory = {
-  id: string
-  competence: string
-  dueDate: string
-  amount: number
-  status: InvoiceStatus
+function paginasVisiveis(atual: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const paginas = new Set([1, 2, total - 1, total, atual - 1, atual, atual + 1])
+  const ordenadas = Array.from(paginas)
+    .filter((p) => p >= 1 && p <= total)
+    .sort((a, b) => a - b)
+  const resultado: (number | 'ellipsis')[] = []
+  let anterior = 0
+  for (const p of ordenadas) {
+    if (anterior && p - anterior > 1) resultado.push('ellipsis')
+    resultado.push(p)
+    anterior = p
+  }
+  return resultado
 }
 
 function formatCurrencyBRL(value: number): string {
@@ -100,11 +107,6 @@ function formatCurrencyBRL(value: number): string {
     style: 'currency',
     currency: 'BRL',
   }).format(value)
-}
-
-function randomInvoiceAmount(min: number, max: number): number {
-  const value = Math.random() * (max - min) + min
-  return Math.round(value * 100) / 100
 }
 
 function getAvatarInitials(name: string): string {
@@ -116,26 +118,11 @@ function getAvatarInitials(name: string): string {
   return (first.charAt(0) + last.charAt(0)).toUpperCase()
 }
 
-const AGENT_GRADIENTS: string[] = [
-  "var(--purple-500)",
-  "var(--success)",
-  "var(--info)",
-  "var(--warning-text)",
-]
-
-function getAvatarGradient(seed: string): string {
-  let hash = 0
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
-  }
-  const fallback = AGENT_GRADIENTS[0] ?? "var(--purple-500)"
-  return AGENT_GRADIENTS[hash % AGENT_GRADIENTS.length] ?? fallback
-}
 
 const ADMIN_EDIT_ICON =
   'https://api.builder.io/api/v1/image/assets/TEMP/9d49858b276ade65627820a40a07241b8a45f430?width=32'
 
-type AdminRole = 'Admin' | 'Operacional'
+type AdminRole = 'Admin' | 'Colaborador'
 type AdminStatus = 'Ativo' | 'Inativo'
 type AdminSection = 'usuarios' | 'financeiro' | 'agentes'
 
@@ -159,7 +146,7 @@ function mapUsuarioApiToAdminUser(row: UsuarioApi): AdminUser {
     id: row.id,
     name: row.nome_completo || row.email.split('@')[0] || 'Usuário',
     email: row.email ?? '',
-    role: (row.papel as AdminRole) ?? 'Operacional',
+    role: (row.papel as AdminRole) ?? 'Colaborador',
     status: (row.status as AdminStatus) ?? 'Ativo',
     avatar: row.avatar_url ?? DEFAULT_AVATAR,
     agents: [],
@@ -169,7 +156,7 @@ function mapUsuarioApiToAdminUser(row: UsuarioApi): AdminUser {
 const EMPTY_FORM: UserForm = {
   name: '',
   email: '',
-  role: 'Operacional',
+  role: 'Colaborador',
   status: 'Ativo',
   avatar: DEFAULT_AVATAR,
   agents: [],
@@ -227,6 +214,8 @@ export default function Administracao() {
   const [managingAvatarId, setManagingAvatarId] = useState<string | null>(null)
   const [publishImmediately, setPublishImmediately] = useState(true)
   const [publishingCatalogId, setPublishingCatalogId] = useState<string | null>(null)
+  const [visiveisPagina, setVisiveisPagina] = useState(1)
+  const [catalogoPagina, setCatalogoPagina] = useState(1)
   const addAgentDialogRef = useDialogFocus<HTMLDivElement>(isAddAgentModalOpen, closeAddAgentModal)
   const cancelAgentDialogRef = useDialogFocus<HTMLDivElement>(Boolean(pendingCancelAgent), closeCancelAgentModal)
   const userDialogRef = useDialogFocus<HTMLDivElement>(isUserModalOpen, closeUserModal)
@@ -380,24 +369,41 @@ export default function Administracao() {
     [contractedAgents],
   )
 
+  const totalPaginasVisiveis = Math.max(1, Math.ceil(contractedAgents.length / AGENTES_ADMIN_POR_PAGINA))
+  const contractedAgentsPagina = useMemo(
+    () => contractedAgents.slice(
+      (visiveisPagina - 1) * AGENTES_ADMIN_POR_PAGINA,
+      visiveisPagina * AGENTES_ADMIN_POR_PAGINA,
+    ),
+    [contractedAgents, visiveisPagina],
+  )
+
+  const totalPaginasCatalogo = Math.max(1, Math.ceil(marketplaceAgents.length / AGENTES_ADMIN_POR_PAGINA))
+  const marketplaceAgentsPagina = useMemo(
+    () => marketplaceAgents.slice(
+      (catalogoPagina - 1) * AGENTES_ADMIN_POR_PAGINA,
+      catalogoPagina * AGENTES_ADMIN_POR_PAGINA,
+    ),
+    [marketplaceAgents, catalogoPagina],
+  )
+
+  useEffect(() => {
+    setVisiveisPagina((atual) => Math.min(atual, totalPaginasVisiveis))
+  }, [totalPaginasVisiveis])
+
+  useEffect(() => {
+    setCatalogoPagina((atual) => Math.min(atual, totalPaginasCatalogo))
+  }, [totalPaginasCatalogo])
 
   const activeUsersCount = useMemo(() => users.filter((item) => item.status === 'Ativo').length, [users])
   const adminCount = useMemo(() => users.filter((item) => item.role === 'Admin').length, [users])
-  const operacionalCount = useMemo(() => users.filter((item) => item.role === 'Operacional').length, [users])
+  const colaboradorCount = useMemo(() => users.filter((item) => item.role === 'Colaborador').length, [users])
   const inactiveUsersCount = users.length - activeUsersCount
   const totalContractedValue = useMemo(
     () => contractedAgents.reduce((sum, agent) => sum + (Number.isFinite(agent.monthly_price) ? agent.monthly_price : 0), 0),
     [contractedAgents],
   )
   const financeMonthlyValue = useMemo(() => formatCurrencyBRL(totalContractedValue), [totalContractedValue])
-  const invoiceHistory = useMemo<InvoiceHistory[]>(
-    () => [
-      { id: 'f1', competence: 'Mai/2026', dueDate: '01/05/2026', amount: randomInvoiceAmount(2400, 4200), status: 'Paga' },
-      { id: 'f2', competence: 'Abr/2026', dueDate: '01/04/2026', amount: randomInvoiceAmount(2400, 4200), status: 'Paga' },
-      { id: 'f3', competence: 'Mar/2026', dueDate: '01/03/2026', amount: randomInvoiceAmount(2400, 4200), status: 'Paga' },
-    ],
-    [],
-  )
 
   function resetUserForm() {
     setUserForm(EMPTY_FORM)
@@ -789,7 +795,7 @@ export default function Administracao() {
                 <article className="admin-users-summary-card"><span>Total de usuários</span><strong>{users.length}</strong><small>Cadastros da empresa</small></article>
                 <article className="admin-users-summary-card admin-users-summary-card--active"><span>Usuários ativos</span><strong>{activeUsersCount}</strong><small>Com acesso liberado</small></article>
                 <article className="admin-users-summary-card"><span>Administradores</span><strong>{adminCount}</strong><small>Acesso de gestão</small></article>
-                <article className="admin-users-summary-card"><span>Operacionais</span><strong>{operacionalCount}</strong><small>{inactiveUsersCount} inativo(s)</small></article>
+                <article className="admin-users-summary-card"><span>Colaboradores</span><strong>{colaboradorCount}</strong><small>{inactiveUsersCount} inativo(s)</small></article>
               </section>
 
               <section className="admin-users-card">
@@ -803,7 +809,7 @@ export default function Administracao() {
                 </header>
                 <div className="admin-users-toolbar">
                   <label className="admin-search-wrap"><span aria-hidden="true">⌕</span><input type="search" className="admin-search-input" placeholder="Buscar por nome ou e-mail" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></label>
-                  <label className="admin-filter-field"><span>Perfil</span><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as 'Todos' | AdminRole)}><option>Todos</option><option>Admin</option><option>Operacional</option></select></label>
+                  <label className="admin-filter-field"><span>Perfil</span><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as 'Todos' | AdminRole)}><option>Todos</option><option>Admin</option><option>Colaborador</option></select></label>
                   <label className="admin-filter-field"><span>Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'Todos' | AdminStatus)}><option>Todos</option><option>Ativo</option><option>Inativo</option></select></label>
                   <span className="admin-users-result-count">{filteredUsers.length} {filteredUsers.length === 1 ? 'resultado' : 'resultados'}</span>
                 </div>
@@ -930,11 +936,11 @@ export default function Administracao() {
 
                   {!agentsLoading && !agentsError && contractedAgents.length > 0 && (
                     <ul className="publish-agents-list">
-                      {contractedAgents.map((agent) => (
+                      {contractedAgentsPagina.map((agent) => (
                         <li key={agent.id} className="publish-agents-row">
                           <span
                             className="finance-contracted-avatar"
-                            style={{ background: getAvatarGradient(agent.id || agent.agent_name) }}
+                            style={{ background: getLevelAvatarColor(marketplaceAgents.find((item) => item.id === agent.agent_id)?.commercial_level) }}
                             aria-hidden="true"
                           >
                             {agent.avatar_url ? <img src={agent.avatar_url} alt="" /> : getAvatarInitials(agent.agent_name)}
@@ -968,6 +974,44 @@ export default function Administracao() {
                       ))}
                     </ul>
                   )}
+
+                  {!agentsLoading && !agentsError && totalPaginasVisiveis > 1 && (
+                    <nav className="publish-agents-pagination" aria-label="Paginação de agentes visíveis">
+                      <button
+                        type="button"
+                        className="publish-agents-pagination-nav"
+                        disabled={visiveisPagina === 1}
+                        onClick={() => setVisiveisPagina((p) => Math.max(1, p - 1))}
+                      >
+                        <span aria-hidden="true">←</span> Anterior
+                      </button>
+                      <div className="publish-agents-pagination-pages">
+                        {paginasVisiveis(visiveisPagina, totalPaginasVisiveis).map((p, i) =>
+                          p === 'ellipsis' ? (
+                            <span key={`visiveis-ellipsis-${i}`} className="publish-agents-pagination-ellipsis" aria-hidden="true">…</span>
+                          ) : (
+                            <button
+                              key={p}
+                              type="button"
+                              className={p === visiveisPagina ? 'is-active' : ''}
+                              aria-current={p === visiveisPagina ? 'page' : undefined}
+                              onClick={() => setVisiveisPagina(p)}
+                            >
+                              {p}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="publish-agents-pagination-nav"
+                        disabled={visiveisPagina === totalPaginasVisiveis}
+                        onClick={() => setVisiveisPagina((p) => Math.min(totalPaginasVisiveis, p + 1))}
+                      >
+                        Próxima <span aria-hidden="true">→</span>
+                      </button>
+                    </nav>
+                  )}
                 </section>
 
                 <section className="publish-agents-card">
@@ -987,14 +1031,14 @@ export default function Administracao() {
 
                   {!agentsLoading && marketplaceAgents.length > 0 && (
                     <ul className="publish-agents-list">
-                      {marketplaceAgents.map((agent) => {
+                      {marketplaceAgentsPagina.map((agent) => {
                         const isPublished = contractedAgentIds.has(agent.id)
                         const emDesenvolvimento = agent.status === 'em_desenvolvimento'
                         return (
                           <li key={agent.id} className="publish-agents-row">
                             <span
                               className="finance-contracted-avatar"
-                              style={{ background: getAvatarGradient(agent.id || agent.agent_name) }}
+                              style={{ background: getLevelAvatarColor(agent.commercial_level) }}
                               aria-hidden="true"
                             >
                               {agent.avatar_url ? <img src={agent.avatar_url} alt="" /> : getAvatarInitials(agent.agent_name)}
@@ -1049,6 +1093,44 @@ export default function Administracao() {
                         )
                       })}
                     </ul>
+                  )}
+
+                  {!agentsLoading && totalPaginasCatalogo > 1 && (
+                    <nav className="publish-agents-pagination" aria-label="Paginação do catálogo">
+                      <button
+                        type="button"
+                        className="publish-agents-pagination-nav"
+                        disabled={catalogoPagina === 1}
+                        onClick={() => setCatalogoPagina((p) => Math.max(1, p - 1))}
+                      >
+                        <span aria-hidden="true">←</span> Anterior
+                      </button>
+                      <div className="publish-agents-pagination-pages">
+                        {paginasVisiveis(catalogoPagina, totalPaginasCatalogo).map((p, i) =>
+                          p === 'ellipsis' ? (
+                            <span key={`catalogo-ellipsis-${i}`} className="publish-agents-pagination-ellipsis" aria-hidden="true">…</span>
+                          ) : (
+                            <button
+                              key={p}
+                              type="button"
+                              className={p === catalogoPagina ? 'is-active' : ''}
+                              aria-current={p === catalogoPagina ? 'page' : undefined}
+                              onClick={() => setCatalogoPagina(p)}
+                            >
+                              {p}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="publish-agents-pagination-nav"
+                        disabled={catalogoPagina === totalPaginasCatalogo}
+                        onClick={() => setCatalogoPagina((p) => Math.min(totalPaginasCatalogo, p + 1))}
+                      >
+                        Próxima <span aria-hidden="true">→</span>
+                      </button>
+                    </nav>
                   )}
                 </section>
               </div>
@@ -1120,7 +1202,9 @@ export default function Administracao() {
                 </div>
                 <div className="finance-kpi finance-kpi-blue">
                   <div className="finance-kpi-label">Próxima cobrança</div>
-                  <div className="finance-kpi-value">{FINANCE_NEXT_BILLING}</div>
+                  {/* Não existe ciclo de faturamento real ainda — não inventa data
+                      (a fixa que existia antes já tinha ficado no passado). */}
+                  <div className="finance-kpi-value finance-kpi-value-muted">A definir</div>
                 </div>
               </section>
 
@@ -1160,7 +1244,7 @@ export default function Administracao() {
                         <li key={agent.id} className="finance-contracted-row">
                           <span
                             className="finance-contracted-avatar"
-                            style={{ background: getAvatarGradient(agent.id || agent.agent_name) }}
+                            style={{ background: getLevelAvatarColor(marketplaceAgents.find((item) => item.id === agent.agent_id)?.commercial_level) }}
                             aria-hidden="true"
                           >
                             {agent.avatar_url ? <img src={agent.avatar_url} alt="" /> : getAvatarInitials(agent.agent_name)}
@@ -1202,33 +1286,11 @@ export default function Administracao() {
                       <p className="finance-card-subtitle">Últimas cobranças do plano atual</p>
                     </div>
                   </header>
-                  <div className="finance-table-wrap">
-                    <table className="finance-table">
-                      <thead>
-                        <tr>
-                          <th>Competência</th>
-                          <th>Vencimento</th>
-                          <th>Valor</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {invoiceHistory.map((invoice) => (
-                          <tr key={invoice.id}>
-                            <td>{invoice.competence}</td>
-                            <td>{invoice.dueDate}</td>
-                            <td>{formatCurrencyBRL(invoice.amount)}</td>
-                            <td>
-                              <span
-                                className={`finance-invoice-status finance-invoice-status-${invoice.status.toLowerCase()}`}
-                              >
-                                {invoice.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  {/* Ainda não existe faturamento automático — nada aqui até
+                      existir uma fatura de verdade emitida pra esta empresa. */}
+                  <div className="finance-agents-empty">
+                    Nenhuma fatura emitida ainda. Assim que o faturamento estiver disponível, as
+                    cobranças desta empresa aparecerão aqui.
                   </div>
                 </section>
               </section>
@@ -1296,7 +1358,7 @@ export default function Administracao() {
                   <div className="admin-form-field">
                     <span className="admin-form-label">Avatar do agente</span>
                     <label className="admin-agent-avatar-upload">
-                      <span className="admin-agent-avatar-preview">
+                      <span className="admin-agent-avatar-preview" style={{ background: getLevelAvatarColor(agentForm.commercial_level) }}>
                         {agentForm.avatar_url ? <img src={agentForm.avatar_url} alt="Prévia do avatar" /> : getAvatarInitials(agentForm.agent_name || 'AI')}
                       </span>
                       <span><strong>{isUploadingAvatar ? 'Enviando imagem...' : 'Selecionar imagem'}</strong><small>PNG, JPEG ou WebP · máximo 2 MB</small></span>
@@ -1508,9 +1570,14 @@ export default function Administracao() {
                         }
                       >
                         <option value="Admin">Admin</option>
-                        <option value="Operacional">Operacional</option>
+                        <option value="Colaborador">Colaborador</option>
                       </select>
                     </div>
+                    <p className="admin-form-hint">
+                      {userForm.role === 'Admin'
+                        ? 'Admin: acesso total — usuários, agentes, financeiro e configurações. Só Admin pode contratar ou cancelar agentes na AI Store.'
+                        : 'Colaborador: usa os agentes já contratados pela empresa (chat, dashboard), mas não pode contratar nem cancelar agentes na AI Store — só solicitar a um Admin.'}
+                    </p>
                   </div>
 
                   <div className="admin-form-field">

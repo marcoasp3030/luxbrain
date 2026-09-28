@@ -1,10 +1,13 @@
 """Rotas de autenticação."""
 
 import secrets
-from datetime import datetime, timedelta
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -15,12 +18,14 @@ from app.models import Usuario
 from app.routers.configuracoes import obter_recaptcha_interno, obter_smtp_interno
 from app.schemas.auth import (
     AceitarPoliticaResposta,
+    AtualizarPerfilRequisicao,
     EsqueciSenhaRequisicao,
     LoginRequisicao,
     MensagemResposta,
     PoliticaUsoResposta,
     RedefinirSenhaRequisicao,
     TokenResposta,
+    TrocarSenhaRequisicao,
     UsuarioResposta,
 )
 from app.seguranca import criar_token_acesso, gerar_hash_senha, verificar_senha
@@ -36,12 +41,20 @@ from app.servicos.rate_limit import (
     limitador_login_email,
     limitador_login_ip,
     limitador_redefinir_senha_ip,
+    limitador_trocar_senha,
     obter_ip_cliente,
 )
 from app.servicos.recaptcha import ErroRecaptcha, verificar_recaptcha
 from app.servicos.regras_acesso import motivo_bloqueio_login
 
 router = APIRouter(prefix="/auth", tags=["autenticacao"])
+
+# Avatar do próprio usuário (não confundir com AVATAR_DIR de app/routers/agentes.py,
+# que é do avatar do AGENTE). Organizado por tenant desde o início — mesmo padrão
+# adotado para áudio/anexo do chat (ver CLAUDE.md).
+AVATAR_USUARIO_DIR = Path("/app/data/avatares_usuarios")
+AVATAR_USUARIO_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+MAX_AVATAR_USUARIO_BYTES = 2 * 1024 * 1024
 
 
 def _validar_recaptcha_se_habilitado(sessao: Session, token: str | None, ip_cliente: str) -> None:
@@ -142,6 +155,117 @@ def usuario_atual(
     sessao: Session = Depends(obter_sessao),
 ) -> UsuarioResposta:
     return _usuario_resposta(usuario, sessao)
+
+
+@router.put("/eu", response_model=UsuarioResposta)
+def atualizar_perfil_proprio(
+    dados: AtualizarPerfilRequisicao,
+    usuario: Usuario = Depends(obter_usuario_atual),
+    sessao: Session = Depends(obter_sessao),
+) -> UsuarioResposta:
+    """Cada usuário editando o próprio nome — não confundir com
+    PUT /usuarios/{id} (app/routers/usuarios.py), que é o Admin editando
+    outra conta (papel, status, senha alheia etc.)."""
+    usuario.nome_completo = dados.nome_completo.strip()
+    sessao.commit()
+    sessao.refresh(usuario)
+    return _usuario_resposta(usuario, sessao)
+
+
+@router.post("/eu/trocar-senha", response_model=TokenResposta)
+def trocar_senha_propria(
+    dados: TrocarSenhaRequisicao,
+    usuario: Usuario = Depends(obter_usuario_atual),
+    sessao: Session = Depends(obter_sessao),
+) -> TokenResposta:
+    limitador_trocar_senha.verificar(f"usuario:{usuario.id}")
+    if not verificar_senha(dados.senha_atual, usuario.senha_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha atual incorreta")
+    if not _senha_forte(dados.nova_senha):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Senha fraca. Use 8+ caracteres com letras e números.",
+        )
+    usuario.senha_hash = gerar_hash_senha(dados.nova_senha)
+    # Mesmo mecanismo de app/routers/usuarios.py: troca de senha invalida
+    # qualquer token JWT emitido antes dela (ver pwd_ts em app.dependencias).
+    # Por isso este endpoint precisa devolver um token novo — senão o próprio
+    # usuário ficaria deslogado na resposta da própria troca de senha.
+    usuario.senha_alterada_em = datetime.now(timezone.utc)
+    sessao.commit()
+    sessao.refresh(usuario)
+
+    token = criar_token_acesso(
+        {
+            "sub": str(usuario.id),
+            "email": usuario.email,
+            "papel": usuario.papel,
+            "empresa_id": str(usuario.empresa_id),
+            "pwd_ts": int(usuario.senha_alterada_em.timestamp()),
+        }
+    )
+    return TokenResposta(access_token=token, usuario=_usuario_resposta(usuario, sessao))
+
+
+@router.post("/eu/avatar", response_model=UsuarioResposta, status_code=status.HTTP_201_CREATED)
+async def enviar_avatar_proprio(
+    arquivo: UploadFile = File(...),
+    usuario: Usuario = Depends(obter_usuario_atual),
+    sessao: Session = Depends(obter_sessao),
+) -> UsuarioResposta:
+    extensao = AVATAR_USUARIO_TYPES.get(arquivo.content_type or "")
+    if not extensao:
+        raise HTTPException(status_code=400, detail="Use uma imagem PNG, JPEG ou WebP.")
+    conteudo = await arquivo.read(MAX_AVATAR_USUARIO_BYTES + 1)
+    if len(conteudo) > MAX_AVATAR_USUARIO_BYTES:
+        raise HTTPException(status_code=400, detail="O avatar deve ter no máximo 2 MB.")
+
+    pasta = AVATAR_USUARIO_DIR / str(usuario.empresa_id)
+    pasta.mkdir(parents=True, exist_ok=True)
+    # Nome fixo por usuário (não uuid4 aleatório): troca de avatar sobrescreve
+    # o anterior em vez de acumular lixo. Se a extensão mudar (ex.: era .jpg,
+    # virou .png), o glob abaixo limpa o arquivo velho antes de gravar o novo.
+    for antigo in pasta.glob(f"{usuario.id}.*"):
+        antigo.unlink(missing_ok=True)
+    (pasta / f"{usuario.id}{extensao}").write_bytes(conteudo)
+
+    # Cache-busting: sem isso, o navegador continuaria mostrando o avatar
+    # antigo em cache mesmo depois da troca, já que a URL não muda de nome.
+    usuario.avatar_url = f"/api/auth/avatares/{usuario.empresa_id}/{usuario.id}{extensao}?v={int(time.time())}"
+    sessao.commit()
+    sessao.refresh(usuario)
+    return _usuario_resposta(usuario, sessao)
+
+
+@router.delete("/eu/avatar", response_model=UsuarioResposta)
+def remover_avatar_proprio(
+    usuario: Usuario = Depends(obter_usuario_atual),
+    sessao: Session = Depends(obter_sessao),
+) -> UsuarioResposta:
+    pasta = AVATAR_USUARIO_DIR / str(usuario.empresa_id)
+    for antigo in pasta.glob(f"{usuario.id}.*"):
+        antigo.unlink(missing_ok=True)
+    usuario.avatar_url = None
+    sessao.commit()
+    sessao.refresh(usuario)
+    return _usuario_resposta(usuario, sessao)
+
+
+@router.get("/avatares/{empresa_id}/{arquivo}", include_in_schema=False)
+def obter_avatar_proprio(empresa_id: str, arquivo: str) -> FileResponse:
+    # Sem autenticação de propósito — é exibido em <img src> pelas outras
+    # empresas/colegas que veem o usuário (ex.: se algum dia aparecer em
+    # listas), mesmo padrão público de app/routers/agentes.py (avatar de
+    # agente). Nome de arquivo é o UUID do usuário: não há dado sensível no
+    # caminho além do próprio empresa_id, e Path(...).name barra path traversal.
+    pasta = Path(empresa_id).name
+    nome = Path(arquivo).name
+    if pasta != empresa_id or nome != arquivo:
+        raise HTTPException(status_code=404, detail="Avatar não encontrado")
+    caminho = AVATAR_USUARIO_DIR / pasta / nome
+    if not caminho.is_file():
+        raise HTTPException(status_code=404, detail="Avatar não encontrado")
+    return FileResponse(caminho)
 
 
 @router.get("/politica-uso", response_model=PoliticaUsoResposta)

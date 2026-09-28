@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { apiFetch, ApiErro } from '../lib/api'
 import { notify } from '../lib/notifications'
+import { getLevelAvatarColor } from '../lib/agentLevelColors'
+import { useDialogFocus } from '../components/useDialogFocus'
 import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
@@ -22,8 +24,8 @@ type ItemCatalogo = {
   agente_contratado_id: string | null
 }
 
-const CORES_AVATAR = ['var(--purple-600)', 'var(--sage)', 'var(--teal)', 'var(--gold-700)', 'var(--purple-700)']
 const AGENTES_POR_PAGINA = 12
+const NIVEIS_COMERCIAIS = ['Assistente', 'Analista', 'Especialista'] as const
 
 function formatCurrencyBRL(value: number): string {
   return new Intl.NumberFormat('pt-BR', {
@@ -79,7 +81,10 @@ export default function Store() {
   const [busca, setBusca] = useState('')
   const [instalandoId, setInstalandoId] = useState<string | null>(null)
   const [categoria, setCategoria] = useState<string>('todas')
+  const [nivel, setNivel] = useState<'todos' | ItemCatalogo['nivel_comercial']>('todos')
   const [paginaAtual, setPaginaAtual] = useState(1)
+  const [pendingInstall, setPendingInstall] = useState<ItemCatalogo | null>(null)
+  const installDialogRef = useDialogFocus<HTMLDivElement>(Boolean(pendingInstall), () => setPendingInstall(null))
 
   async function carregarCatalogo() {
     setCarregando(true)
@@ -116,6 +121,7 @@ export default function Store() {
     const termo = busca.trim().toLowerCase()
     return itens.filter((item) => {
       if (categoria !== 'todas' && (item.categoria || 'Geral') !== categoria) return false
+      if (nivel !== 'todos' && (item.nivel_comercial || nivelAgente(item.nome_agente)) !== nivel) return false
       if (!termo) return true
       return (
         item.nome_agente.toLowerCase().includes(termo) ||
@@ -123,7 +129,7 @@ export default function Store() {
         (item.categoria || '').toLowerCase().includes(termo)
       )
     })
-  }, [itens, busca, categoria])
+  }, [itens, busca, categoria, nivel])
 
   const instalados = filtrados.filter((item) => item.instalado)
   const disponiveis = filtrados.filter((item) => !item.instalado)
@@ -132,7 +138,7 @@ export default function Store() {
 
   useEffect(() => {
     setPaginaAtual(1)
-  }, [busca, categoria])
+  }, [busca, categoria, nivel])
 
   useEffect(() => {
     setPaginaAtual((atual) => Math.min(atual, totalPaginas))
@@ -159,7 +165,7 @@ export default function Store() {
     return resultado
   }
 
-  async function instalar(item: ItemCatalogo) {
+  function requestInstall(item: ItemCatalogo) {
     if (!isAdmin) {
       notify('Apenas administradores podem instalar agentes. Solicite ao Admin.')
       return
@@ -169,6 +175,15 @@ export default function Store() {
       notify('Este agente ainda está em desenvolvimento e não pode ser instalado.')
       return
     }
+    // Contratar mexe direto na fatura da empresa (soma no "Mensalidade atual"
+    // do Financeiro) — não dispara a instalação num único clique, pede
+    // confirmação explícita antes (modal abaixo).
+    setPendingInstall(item)
+  }
+
+  async function confirmarInstalacao() {
+    if (!pendingInstall) return
+    const item = pendingInstall
 
     setInstalandoId(item.id)
     try {
@@ -177,6 +192,7 @@ export default function Store() {
         body: { agente_id: item.id },
       })
       await carregarCatalogo()
+      setPendingInstall(null)
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Não foi possível instalar o agente')
     } finally {
@@ -230,11 +246,32 @@ export default function Store() {
               <span aria-hidden="true">⌕</span>
               <input type="search" className="store-search" placeholder="Buscar agente por nome ou função..." value={busca} onChange={(e) => setBusca(e.target.value)} />
             </label>
-            <div className="store-categories" aria-label="Categorias">
-              <button type="button" className={categoria === 'todas' ? 'is-active' : ''} onClick={() => setCategoria('todas')}>Todos</button>
-              {categoriasDisponiveis.map((cat) => (
-                <button key={cat} type="button" className={categoria === cat ? 'is-active' : ''} onClick={() => setCategoria(cat)}>{cat}</button>
-              ))}
+
+            <div className="store-filter-group">
+              <span className="store-filter-label">Categoria</span>
+              <div className="store-categories" aria-label="Filtrar por categoria">
+                <button type="button" className={categoria === 'todas' ? 'is-active' : ''} onClick={() => setCategoria('todas')}>Todas</button>
+                {categoriasDisponiveis.map((cat) => (
+                  <button key={cat} type="button" className={categoria === cat ? 'is-active' : ''} onClick={() => setCategoria(cat)}>{cat}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="store-filter-group">
+              <span className="store-filter-label">Nível comercial</span>
+              <div className="store-categories store-levels" aria-label="Filtrar por nível comercial">
+                <button type="button" className={nivel === 'todos' ? 'is-active' : ''} onClick={() => setNivel('todos')}>Todos</button>
+                {NIVEIS_COMERCIAIS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`store-level-btn store-level-btn-${n.toLowerCase()} ${nivel === n ? 'is-active' : ''}`}
+                    onClick={() => setNivel(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 
@@ -264,12 +301,12 @@ export default function Store() {
             <section className="store-section">
               <div className="store-section-head"><h2>Seus agentes</h2><span>{instalados.length} {instalados.length === 1 ? 'contratado' : 'contratados'}</span></div>
               <div className="store-grid store-grid-hired">
-                {instalados.map((item, index) => {
+                {instalados.map((item) => {
                   const nivel = item.nivel_comercial || nivelAgente(item.nome_agente)
                   return (
                     <article key={item.id} className="store-agent-card">
                       <div className="store-agent-top">
-                        <div className="store-avatar" style={{ background: CORES_AVATAR[index % CORES_AVATAR.length] }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
+                        <div className="store-avatar" style={{ background: getLevelAvatarColor(nivel) }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
                         <div className="store-agent-identity">
                           <h3>{item.nome_agente}</h3>
                           <div className="store-agent-role"><span className={`store-tier store-tier-${nivel.toLowerCase()}`}>{nivel}</span>{item.categoria || 'Geral'}</div>
@@ -289,13 +326,14 @@ export default function Store() {
             <section className="store-section">
               <div className="store-section-head"><h2>Explorar mais agentes</h2><span>{disponiveis.length} {disponiveis.length === 1 ? 'agente' : 'agentes'} — A AI Store cresce continuamente</span></div>
               <div className="store-grid store-grid-catalog">
-                {disponiveisPagina.map((item, index) => {
+                {disponiveisPagina.map((item) => {
                   const emDesenvolvimento = item.status === 'em_desenvolvimento'
+                  const nivel = item.nivel_comercial || nivelAgente(item.nome_agente)
                   return (
                   <article key={item.id} className={`store-catalog-card${emDesenvolvimento ? ' store-catalog-card-dev' : ''}`}>
                     <div className="store-catalog-top">
-                      <div className="store-avatar" style={{ background: CORES_AVATAR[index % CORES_AVATAR.length] }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
-                      <span className={`store-tier store-tier-${(item.nivel_comercial || nivelAgente(item.nome_agente)).toLowerCase()}`}>{item.nivel_comercial || nivelAgente(item.nome_agente)}</span>
+                      <div className="store-avatar" style={{ background: getLevelAvatarColor(nivel) }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
+                      <span className={`store-tier store-tier-${nivel.toLowerCase()}`}>{nivel}</span>
                     </div>
                     <div className="store-catalog-heading">
                       <span className="store-catalog-category">{item.categoria || "Geral"}</span>
@@ -310,11 +348,18 @@ export default function Store() {
                         <>
                           <span className="store-catalog-price">{formatCurrencyBRL(item.preco_mensal)}<small>/mês</small></span>
                           {isAdmin ? (
-                            <button type="button" className="store-btn-gold" disabled={instalandoId === item.id} onClick={() => void instalar(item)}>
+                            <button type="button" className="store-btn-gold" disabled={instalandoId === item.id} onClick={() => requestInstall(item)}>
                             {instalandoId === item.id ? 'Instalando...' : 'Contratar'}
                             </button>
                           ) : (
-                            <button type="button" className="store-btn-muted" disabled>Solicite ao Admin</button>
+                            <button
+                              type="button"
+                              className="store-btn-muted"
+                              disabled
+                              title="Perfil Colaborador não pode contratar agentes — peça a um Admin da empresa."
+                            >
+                              Solicite ao Admin
+                            </button>
                           )}
                         </>
                       )}
@@ -362,6 +407,60 @@ export default function Store() {
                 </nav>
               )}
             </section>
+          )}
+
+          {pendingInstall && (
+            <div className="store-modal-overlay" onClick={() => setPendingInstall(null)}>
+              <div
+                className="store-modal-card"
+                ref={installDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="store-modal-title"
+                tabIndex={-1}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="store-modal-close"
+                  onClick={() => setPendingInstall(null)}
+                  aria-label="Fechar"
+                >
+                  ×
+                </button>
+                <div
+                  className="store-modal-avatar"
+                  style={{ background: getLevelAvatarColor(pendingInstall.nivel_comercial) }}
+                  aria-hidden="true"
+                >
+                  {pendingInstall.avatar_url ? <img src={pendingInstall.avatar_url} alt="" /> : iniciais(pendingInstall.nome_agente)}
+                </div>
+                <h3 id="store-modal-title" className="store-modal-title">Confirmar contratação</h3>
+                <p className="store-modal-subtitle">
+                  Você está prestes a contratar <strong>{pendingInstall.nome_agente}</strong> por{' '}
+                  <strong>{formatCurrencyBRL(pendingInstall.preco_mensal)}/mês</strong>. O valor entra
+                  na mensalidade da empresa a partir de agora, em <strong>Financeiro</strong>.
+                </p>
+                <div className="store-modal-actions">
+                  <button
+                    type="button"
+                    className="store-modal-cancel-btn"
+                    onClick={() => setPendingInstall(null)}
+                    disabled={instalandoId === pendingInstall.id}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="store-modal-confirm-btn"
+                    onClick={() => void confirmarInstalacao()}
+                    disabled={instalandoId === pendingInstall.id}
+                  >
+                    {instalandoId === pendingInstall.id ? 'Contratando...' : 'Confirmar contratação'}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </section>

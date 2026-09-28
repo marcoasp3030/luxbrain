@@ -1,6 +1,8 @@
 """Regressões do chat: isolamento, concorrência, webhook, áudio e exclusão."""
 
 import asyncio
+import base64
+import json
 import time
 import unittest
 from types import SimpleNamespace
@@ -12,6 +14,14 @@ import httpx
 from fastapi import HTTPException
 
 from app.routers import chat
+
+# PNG 1x1 válido de verdade (magic bytes reais) — usado nos testes de arquivo
+# devolvido pelo agente, porque `_extensao_bate_com_conteudo_real` inspeciona
+# o conteúdo, não só o Content-Type declarado.
+PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+    "+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 class ChatMultiTenantTest(unittest.TestCase):
@@ -189,23 +199,143 @@ class ClienteComResposta:
         return RespostaHTTPFake()
 
 
+class RespostaHTTPComArquivoUrlFake:
+    is_success = True
+    status_code = 200
+    _corpo = {"reply": "Aqui está o gráfico.", "file_url": "https://files.exemplo/grafico.png"}
+    text = json.dumps(_corpo)
+
+    def json(self):
+        return self._corpo
+
+
+class RespostaDownloadArquivoFake:
+    is_success = True
+    status_code = 200
+    content = PNG_1X1
+    headers = {"content-type": "image/png"}
+
+
+class ClienteComArquivoPorUrl:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_args):
+        return False
+
+    async def post(self, *_args, **_kwargs):
+        return RespostaHTTPComArquivoUrlFake()
+
+    async def get(self, *_args, **_kwargs):
+        return RespostaDownloadArquivoFake()
+
+
+class RespostaHTTPComArquivoBase64Fake:
+    is_success = True
+    status_code = 200
+    _corpo = {
+        "reply": "Segue a planilha.",
+        "file_base64": base64.b64encode(PNG_1X1).decode(),
+        "file_name": "grafico.png",
+        "file_type": "image/png",
+    }
+    text = json.dumps(_corpo)
+
+    def json(self):
+        return self._corpo
+
+
+class ClienteComArquivoPorBase64:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_args):
+        return False
+
+    async def post(self, *_args, **_kwargs):
+        return RespostaHTTPComArquivoBase64Fake()
+
+
 class ChatWebhookTest(unittest.IsolatedAsyncioTestCase):
     async def test_timeout_retorna_erro_controlado(self):
         with patch.object(chat.httpx, "AsyncClient", return_value=ClienteComTimeout()):
-            resposta, erro = await chat._responder_webhook(
+            resposta, arquivo, erro = await chat._responder_webhook(
                 "https://skyone.exemplo/webhook", {"prompt": "olá"}, None
             )
 
         self.assertIsNone(resposta)
+        self.assertIsNone(arquivo)
         self.assertEqual(erro, "O agente demorou mais que o limite configurado para responder")
 
     async def test_extrai_reply_do_formato_skyone(self):
         with patch.object(chat.httpx, "AsyncClient", return_value=ClienteComResposta()):
-            resposta, erro = await chat._responder_webhook(
+            resposta, arquivo, erro = await chat._responder_webhook(
                 "https://skyone.exemplo/webhook", {"prompt": "olá"}, None
             )
 
         self.assertEqual(resposta, "Resposta organizada")
+        self.assertIsNone(arquivo)
+        self.assertIsNone(erro)
+
+    async def test_extrai_arquivo_por_url_e_baixa_como_anexo(self):
+        with (
+            patch.object(chat.httpx, "AsyncClient", return_value=ClienteComArquivoPorUrl()),
+            patch.object(chat, "_url_arquivo_e_segura", return_value=True),
+            patch.object(chat.anexo_storage, "salvar", MagicMock()) as salvar_mock,
+        ):
+            resposta, arquivo, erro = await chat._responder_webhook(
+                "https://skyone.exemplo/webhook", {"prompt": "olá"}, None, uuid4()
+            )
+
+        self.assertEqual(resposta, "Aqui está o gráfico.")
+        self.assertIsNone(erro)
+        self.assertIsNotNone(arquivo)
+        self.assertEqual(arquivo["tipo"], "image/png")
+        self.assertEqual(arquivo["tamanho"], len(PNG_1X1))
+        salvar_mock.assert_called_once()
+
+    async def test_arquivo_por_url_insegura_e_recusado_sem_derrubar_o_texto(self):
+        with (
+            patch.object(chat.httpx, "AsyncClient", return_value=ClienteComArquivoPorUrl()),
+            patch.object(chat, "_url_arquivo_e_segura", return_value=False),
+        ):
+            resposta, arquivo, erro = await chat._responder_webhook(
+                "https://skyone.exemplo/webhook", {"prompt": "olá"}, None, uuid4()
+            )
+
+        # Arquivo recusado (ex.: URL apontando pra rede interna) não pode
+        # derrubar a resposta de texto que já veio junto.
+        self.assertEqual(resposta, "Aqui está o gráfico.")
+        self.assertIsNone(arquivo)
+        self.assertIsNone(erro)
+
+    async def test_extrai_arquivo_por_base64(self):
+        with (
+            patch.object(chat.httpx, "AsyncClient", return_value=ClienteComArquivoPorBase64()),
+            patch.object(chat.anexo_storage, "salvar", MagicMock()) as salvar_mock,
+        ):
+            resposta, arquivo, erro = await chat._responder_webhook(
+                "https://skyone.exemplo/webhook", {"prompt": "olá"}, None, uuid4()
+            )
+
+        self.assertEqual(resposta, "Segue a planilha.")
+        self.assertIsNone(erro)
+        self.assertIsNotNone(arquivo)
+        self.assertEqual(arquivo["nome_original"], "grafico.png")
+        self.assertEqual(arquivo["tipo"], "image/png")
+        salvar_mock.assert_called_once()
+
+    async def test_arquivo_sem_tenant_id_e_ignorado(self):
+        """_processar_execucao sempre passa tenant_id — mas se por algum
+        motivo não vier (ex.: chamada direta em teste), o arquivo é
+        silenciosamente ignorado em vez de estourar exceção."""
+        with patch.object(chat.httpx, "AsyncClient", return_value=ClienteComArquivoPorBase64()):
+            resposta, arquivo, erro = await chat._responder_webhook(
+                "https://skyone.exemplo/webhook", {"prompt": "olá"}, None
+            )
+
+        self.assertEqual(resposta, "Segue a planilha.")
+        self.assertIsNone(arquivo)
         self.assertIsNone(erro)
 
 
@@ -249,7 +379,7 @@ class ChatConcorrenciaTest(unittest.IsolatedAsyncioTestCase):
         with (
             patch.object(chat, "_obter_conversa", return_value=conversa),
             patch.object(chat, "_arquivos_audio_das_conversas", return_value=[]),
-            patch.object(chat, "_remover_arquivos_audio"),
+            patch.object(chat, "_remover_arquivos"),
         ):
             tarefa_processamento = asyncio.create_task(processamento())
             await processamento_entrou.wait()

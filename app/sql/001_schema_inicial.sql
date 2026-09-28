@@ -33,8 +33,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
   email TEXT NOT NULL UNIQUE,
   senha_hash TEXT NOT NULL,
   nome_completo TEXT NOT NULL,
-  papel TEXT NOT NULL DEFAULT 'Operacional'
-    CHECK (papel IN ('Admin', 'Operacional')),
+  papel TEXT NOT NULL DEFAULT 'Colaborador'
+    CHECK (papel IN ('Admin', 'Colaborador')),
   status TEXT NOT NULL DEFAULT 'Ativo'
     CHECK (status IN ('Ativo', 'Inativo')),
   avatar_url TEXT,
@@ -211,23 +211,6 @@ CREATE TRIGGER trg_agentes_contratados_atualizado_em
   BEFORE UPDATE ON agentes_contratados
   FOR EACH ROW EXECUTE FUNCTION atualizar_coluna_atualizado_em();
 
--- Impede alteração de preço mensal após criação (mesmo comportamento da migration 018)
-CREATE OR REPLACE FUNCTION impedir_atualizacao_preco_mensal()
-RETURNS TRIGGER AS $$
-BEGIN
-  IF NEW.preco_mensal IS DISTINCT FROM OLD.preco_mensal THEN
-    RAISE EXCEPTION 'preco_mensal não pode ser alterado após a criação';
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
+-- O preço é definido pelo nível comercial no Financeiro e sincronizado na edição.
 DROP TRIGGER IF EXISTS trg_impedir_preco_conexoes_agentes ON conexoes_agentes;
-CREATE TRIGGER trg_impedir_preco_conexoes_agentes
-  BEFORE UPDATE ON conexoes_agentes
-  FOR EACH ROW EXECUTE FUNCTION impedir_atualizacao_preco_mensal();
-
 DROP TRIGGER IF EXISTS trg_impedir_preco_agentes_contratados ON agentes_contratados;
-CREATE TRIGGER trg_impedir_preco_agentes_contratados
-  BEFORE UPDATE ON agentes_contratados
-  FOR EACH ROW EXECUTE FUNCTION impedir_atualizacao_preco_mensal();

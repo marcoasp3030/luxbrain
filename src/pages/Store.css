@@ -128,6 +128,40 @@
   color: var(--surface);
 }
 
+.store-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.store-filter-label {
+  color: var(--ink-500);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+/* Mesmo código de cor por nível dos badges .store-tier-*, aplicado ao estado
+   ativo do filtro — reforça visualmente qual nível está selecionado.
+   Prefixo .store-levels sobe a especificidade acima de
+   ".store-categories button.is-active" (cor padrão roxa), que empataria e
+   venceria por vir depois no arquivo se não fosse por isso. */
+.store-levels .store-level-btn-assistente.is-active {
+  border-color: var(--purple-600);
+  background: var(--purple-600);
+}
+
+.store-levels .store-level-btn-analista.is-active {
+  border-color: var(--gold-700);
+  background: var(--gold-700);
+}
+
+.store-levels .store-level-btn-especialista.is-active {
+  border-color: var(--sage);
+  background: var(--sage);
+}
+
 .store-section-head {
   display: flex;
   align-items: baseline;
@@ -842,4 +876,120 @@
   .store-hero-stats { align-items: flex-start; flex-direction: column; }
   .store-grid-catalog { grid-template-columns: 1fr; }
   .store-catalog-card { min-height: 0; }
+}
+
+/* Confirmação antes de contratar — mexe direto na fatura da empresa, não é
+   um clique só (mesmo padrão de modal por página que o resto do app usa:
+   .chat-modal-* em AgenteChat.css, .admin-modal-* em Administracao.css). */
+.store-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  background: rgb(26 21 32 / 55%);
+}
+
+.store-modal-card {
+  width: min(440px, 100%);
+  max-height: 92dvh;
+  overflow-y: auto;
+  position: relative;
+  padding: 32px;
+  border-radius: 14px;
+  color: var(--ink-900);
+  background: var(--surface);
+  border: 1px solid var(--base-200);
+  text-align: center;
+}
+
+.store-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  padding: 0;
+  border: 0;
+  color: var(--ink-500);
+  background: transparent;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.store-modal-avatar {
+  overflow: hidden;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--surface);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.store-modal-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.store-modal-title {
+  margin: 0 0 12px;
+  color: var(--purple-700);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.store-modal-subtitle {
+  margin: 0 0 26px;
+  color: var(--ink-500);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.store-modal-subtitle strong {
+  color: var(--purple-700);
+}
+
+.store-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.store-modal-cancel-btn,
+.store-modal-confirm-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: 700 14px var(--font-ui);
+  cursor: pointer;
+}
+
+.store-modal-cancel-btn {
+  border: 1px solid var(--base-200);
+  background: var(--surface);
+  color: var(--ink-700);
+}
+
+.store-modal-cancel-btn:hover:not(:disabled) {
+  background: var(--base-50);
+}
+
+.store-modal-confirm-btn {
+  border: 1px solid var(--gold-500);
+  background: var(--gold-500);
+  color: var(--purple-900);
+}
+
+.store-modal-confirm-btn:hover:not(:disabled) {
+  background: var(--gold-300);
+}
+
+.store-modal-cancel-btn:disabled,
+.store-modal-confirm-btn:disabled {
+  opacity: .6;
+  cursor: wait;
 }

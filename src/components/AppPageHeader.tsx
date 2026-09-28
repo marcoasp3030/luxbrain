@@ -41,7 +41,12 @@ export default function AppPageHeader({
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false)
+  const [avatarBroken, setAvatarBroken] = useState(false)
   const userDropdownRef = useRef<HTMLDivElement>(null)
+
+  // Se a URL do avatar falhar (arquivo removido, S3 fora do ar), cai para
+  // as iniciais em vez de mostrar o ícone de imagem quebrada.
+  useEffect(() => { setAvatarBroken(false) }, [user?.avatar])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -84,13 +89,28 @@ export default function AppPageHeader({
           <span className="dashboard-user-name">{fullName}</span>
           <span className="dashboard-user-role">{role}</span>
         </div>
-        <span className="dashboard-user-avatar dashboard-user-avatar--initials" aria-hidden="true">
-          {initials}
+        <span className={`dashboard-user-avatar ${user?.avatar && !avatarBroken ? '' : 'dashboard-user-avatar--initials'}`} aria-hidden="true">
+          {user?.avatar && !avatarBroken ? (
+            <img src={user.avatar} alt="" onError={() => setAvatarBroken(true)} />
+          ) : (
+            initials
+          )}
         </span>
         <ChevronDown className="dashboard-user-chevron" />
         {isUserDropdownOpen && (
           <div className="dashboard-user-dropdown">
-            <button type="button" className="dashboard-logout-btn" onClick={handleLogout}>
+            <button
+              type="button"
+              className="dashboard-user-menu-item"
+              onClick={() => {
+                setIsUserDropdownOpen(false)
+                navigate('/perfil')
+              }}
+            >
+              Meu perfil
+            </button>
+            <hr className="dashboard-user-menu-divider" />
+            <button type="button" className="dashboard-user-menu-item" onClick={handleLogout}>
               Sair
             </button>
           </div>

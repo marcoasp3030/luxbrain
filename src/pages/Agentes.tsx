@@ -5,7 +5,10 @@ import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
 import { useResponsiveSidebar } from '../components/pageChrome'
+import { getLevelAvatarColor } from '../lib/agentLevelColors'
 import './Agentes.css'
+
+type NivelComercial = 'Assistente' | 'Analista' | 'Especialista'
 
 type ContractedAgent = {
   id: string
@@ -13,6 +16,7 @@ type ContractedAgent = {
   agent_name: string
   description: string
   avatar_url: string | null
+  commercial_level: NivelComercial
 }
 
 type AgenteApi = {
@@ -21,6 +25,7 @@ type AgenteApi = {
   nome_agente: string
   descricao: string
   avatar_url: string | null
+  nivel_comercial: NivelComercial
 }
 
 function toAgentSlug(value: string): string {
@@ -37,13 +42,6 @@ function getAgentInitials(name: string): string {
   if (words.length === 0) return "AI"
   if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase()
   return (words[0]!.charAt(0) + words[words.length - 1]!.charAt(0)).toUpperCase()
-}
-
-function getAgentLevel(name: string): 'Assistente' | 'Analista' | 'Especialista' {
-  const normalizedName = name.toLowerCase()
-  if (normalizedName.includes('especialista')) return 'Especialista'
-  if (normalizedName.includes('analista')) return 'Analista'
-  return 'Assistente'
 }
 
 export default function Agentes() {
@@ -71,6 +69,7 @@ export default function Agentes() {
             agent_name: String(item.nome_agente ?? ''),
             description: String(item.descricao ?? ''),
             avatar_url: item.avatar_url || null,
+            commercial_level: item.nivel_comercial || 'Assistente',
           })),
         )
       } catch (err) {
@@ -143,14 +142,13 @@ export default function Agentes() {
 
           {!agentsLoading &&
             !agentsError &&
-            agents.map((agent, index) => {
-              const cardVariant = ['agentes-card-a', 'agentes-card-b', 'agentes-card-c'][index % 3]
-              const level = getAgentLevel(agent.agent_name)
+            agents.map((agent) => {
+              const level = agent.commercial_level
 
               return (
-                <section key={agent.id} className={`agentes-card ${cardVariant}`}>
+                <section key={agent.id} className="agentes-card">
                   <div className="agentes-card-top">
-                    <span className="agentes-card-avatar" aria-hidden="true">{agent.avatar_url ? <img src={agent.avatar_url} alt="" /> : getAgentInitials(agent.agent_name)}</span>
+                    <span className="agentes-card-avatar" style={{ background: getLevelAvatarColor(level) }} aria-hidden="true">{agent.avatar_url ? <img src={agent.avatar_url} alt="" /> : getAgentInitials(agent.agent_name)}</span>
                     <div className="agentes-card-identity">
                       <h2 className="agentes-card-title">{agent.agent_name}</h2>
                       <span className={`agentes-level agentes-level-${level.toLowerCase()}`}>{level}</span>

@@ -52,7 +52,7 @@ class CriarUsuarioRequisicao(BaseModel):
     email: EmailStr
     senha: str = Field(min_length=8, max_length=128)
     nome_completo: str = Field(min_length=3, max_length=120)
-    papel: str = Field(default="Operacional")
+    papel: str = Field(default="Colaborador")
     status: str = Field(default="Ativo")
     avatar_url: str | None = None
 
@@ -62,10 +62,21 @@ class AtualizarUsuarioRequisicao(BaseModel):
 
     email: EmailStr
     nome_completo: str = Field(min_length=3, max_length=120)
-    papel: str = Field(default="Operacional")
+    papel: str = Field(default="Colaborador")
     status: str = Field(default="Ativo")
     avatar_url: str | None = None
     senha: str | None = Field(default=None, max_length=128)
+
+
+class AtualizarPerfilRequisicao(BaseModel):
+    """Usuário editando os próprios dados (não o formulário de Admin em /usuarios)."""
+
+    nome_completo: str = Field(min_length=3, max_length=120)
+
+
+class TrocarSenhaRequisicao(BaseModel):
+    senha_atual: str = Field(min_length=1)
+    nova_senha: str = Field(min_length=8, max_length=128)
 
 
 class EsqueciSenhaRequisicao(BaseModel):

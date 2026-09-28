@@ -4,16 +4,59 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.database import obter_sessao
+from app.database import engine, obter_sessao
 from app.dependencias import exigir_admin
 from app.models import Empresa, Usuario
 from app.schemas.auth import AtualizarUsuarioRequisicao, CriarUsuarioRequisicao, UsuarioResposta
 from app.seguranca import gerar_hash_senha
 
 router = APIRouter(prefix="/usuarios", tags=["usuarios"])
+
+
+def garantir_papel_colaborador() -> None:
+    """Renomeia o papel de usuário 'Operacional' para 'Colaborador' —
+    mesmo perfil e mesma permissão de sempre (não contrata agente), só o
+    rótulo que muda pra ficar mais claro pra quem usa. Idempotente: roda a
+    cada boot, sem custo depois da primeira vez (UPDATE afeta 0 linhas).
+    """
+    with engine.begin() as conexao:
+        # O nome real da constraint no banco em produção é o autogerado do
+        # Postgres (usuarios_papel_check) — o schema foi aplicado via SQL cru
+        # (app/sql/001_schema_inicial.sql), não via SQLAlchemy metadata, então
+        # não bate com o nome explícito do model (ck_usuarios_papel). Descobre
+        # o nome de verdade em vez de chutar, pra funcionar em qualquer banco.
+        conexao.execute(
+            text(
+                """
+                DO $$
+                DECLARE
+                  nome_constraint text;
+                BEGIN
+                  SELECT conname INTO nome_constraint
+                  FROM pg_constraint
+                  WHERE conrelid = 'usuarios'::regclass
+                    AND contype = 'c'
+                    AND pg_get_constraintdef(oid) ILIKE '%papel%';
+                  IF nome_constraint IS NOT NULL THEN
+                    EXECUTE format('ALTER TABLE usuarios DROP CONSTRAINT %I', nome_constraint);
+                  END IF;
+                END $$;
+                """
+            )
+        )
+        conexao.execute(text("UPDATE usuarios SET papel = 'Colaborador' WHERE papel = 'Operacional'"))
+        conexao.execute(
+            text(
+                """
+                ALTER TABLE usuarios
+                  ADD CONSTRAINT ck_usuarios_papel CHECK (papel IN ('Admin', 'Colaborador'))
+                """
+            )
+        )
+        conexao.execute(text("ALTER TABLE usuarios ALTER COLUMN papel SET DEFAULT 'Colaborador'"))
 
 
 def _senha_forte(senha: str) -> bool:
@@ -41,7 +84,7 @@ def criar_usuario(
     admin: Usuario = Depends(exigir_admin),
     sessao: Session = Depends(obter_sessao),
 ) -> UsuarioResposta:
-    if dados.papel not in ("Admin", "Operacional"):
+    if dados.papel not in ("Admin", "Colaborador"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Papel inválido")
     if dados.status not in ("Ativo", "Inativo"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Status inválido")
@@ -87,7 +130,7 @@ def atualizar_usuario(
     if usuario.empresa_id != admin.empresa_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado")
 
-    if dados.papel not in ("Admin", "Operacional"):
+    if dados.papel not in ("Admin", "Colaborador"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Papel inválido")
     if dados.status not in ("Ativo", "Inativo"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Status inválido")

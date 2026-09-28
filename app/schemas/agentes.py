@@ -19,6 +19,11 @@ class AgenteContratadoResposta(BaseModel):
     avatar_url: str | None = None
     preco_mensal: Decimal = Decimal("0")
     criado_em: datetime | None = None
+    # Não fica salvo em agentes_contratados (só nome/descrição/avatar/preço são
+    # "congelados" na contratação) — vem sempre em consulta ao catálogo
+    # (conexoes_agentes) no momento da resposta; "Assistente" se o agente do
+    # catálogo tiver sido removido nesse meio-tempo.
+    nivel_comercial: NivelComercial = "Assistente"
     # webhook não é exposto na listagem pública do frontend
 
     model_config = {"from_attributes": True}

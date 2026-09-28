@@ -40,7 +40,7 @@ class Usuario(Base):
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     senha_hash: Mapped[str] = mapped_column(Text, nullable=False)
     nome_completo: Mapped[str] = mapped_column(Text, nullable=False)
-    papel: Mapped[str] = mapped_column(Text, nullable=False, default="Operacional")
+    papel: Mapped[str] = mapped_column(Text, nullable=False, default="Colaborador")
     status: Mapped[str] = mapped_column(Text, nullable=False, default="Ativo")
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     politica_hash_aceita: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -58,7 +58,7 @@ class Usuario(Base):
     empresa: Mapped[Empresa] = relationship(back_populates="usuarios")
 
     __table_args__ = (
-        CheckConstraint("papel IN ('Admin', 'Operacional')", name="ck_usuarios_papel"),
+        CheckConstraint("papel IN ('Admin', 'Colaborador')", name="ck_usuarios_papel"),
         CheckConstraint("status IN ('Ativo', 'Inativo')", name="ck_usuarios_status"),
     )
 

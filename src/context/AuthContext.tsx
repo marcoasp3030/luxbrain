@@ -19,6 +19,7 @@ interface AuthContextType {
   login: (email: string, password: string, recaptchaToken?: string) => Promise<User>
   logout: () => Promise<void>
   marcarPoliticaAceita: (aceitaEm?: string | null) => void
+  atualizarUsuario: (usuario: UsuarioApi) => void
   isAuthenticated: boolean
   isAdmin: boolean
   precisaAceitarPolitica: boolean
@@ -34,7 +35,7 @@ function normalizeRole(rawRole: unknown): string {
   if (role === 'admin' || role === 'super admin' || role === 'superadmin' || role === 'gestor') {
     return 'Admin'
   }
-  return 'Operacional'
+  return 'Colaborador'
 }
 
 function mapUsuarioApi(usuario: UsuarioApi): User {
@@ -120,6 +121,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  // Usado pela página de Perfil após editar nome, trocar/remover avatar ou
+  // trocar senha — o backend devolve o UsuarioResposta atualizado e isto
+  // sincroniza o header/sidebar sem precisar de um GET /auth/eu extra.
+  const atualizarUsuario = useCallback((usuario: UsuarioApi) => {
+    setUser(mapUsuarioApi(usuario))
+  }, [])
+
   const marcarPoliticaAceita = useCallback((aceitaEm?: string | null) => {
     setUser((prev) =>
       prev
@@ -139,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         marcarPoliticaAceita,
+        atualizarUsuario,
         isAuthenticated: !!user,
         isAdmin: normalizeRole(user?.role) === 'Admin',
         precisaAceitarPolitica: Boolean(user?.precisaAceitarPolitica),
