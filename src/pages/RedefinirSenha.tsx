@@ -1,75 +1,45 @@
-import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { useMemo, useState } from 'react'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { apiFetch } from '../lib/api'
 import loginBg from '../assets/images/login-bg.jpg'
 import './Login.css'
-
-function getHashParam(key: string): string | null {
-  const hash = window.location.hash.slice(1)
-  const params = new URLSearchParams(hash)
-  return params.get(key)
-}
+import { notify } from '../lib/notifications'
 
 export default function RedefinirSenha() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [isRecovery, setIsRecovery] = useState<boolean | null>(null)
-
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
-  useEffect(() => {
-    const type = getHashParam('type')
-    const hasTokens = getHashParam('access_token') || getHashParam('refresh_token')
-    const hasRecoveryParams = type === 'recovery' || !!hasTokens
-
-    if (!hasRecoveryParams) {
-      setIsRecovery(false)
-      return
-    }
-
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      setIsRecovery(!!session)
-    }
-    checkSession()
-  }, [])
+  const token = useMemo(() => searchParams.get('token')?.trim() ?? '', [searchParams])
+  const isRecovery = token.length > 0
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (password !== confirmPassword) {
-      alert('As senhas não coincidem.')
+      notify('As senhas não coincidem.')
       return
     }
-    if (password.length < 6) {
-      alert('A senha deve ter pelo menos 6 caracteres.')
+    if (password.length < 8) {
+      notify('A senha deve ter pelo menos 8 caracteres.')
       return
     }
     setLoading(true)
     try {
-      const { error } = await supabase.auth.updateUser({ password })
-      if (error) throw error
-      alert('Senha alterada com sucesso! Faça login com sua nova senha.')
-      await supabase.auth.signOut()
+      await apiFetch<{ mensagem: string }>('/api/auth/redefinir-senha', {
+        method: 'POST',
+        body: { token, nova_senha: password },
+        autenticado: false,
+      })
+      notify('Senha alterada com sucesso! Faça login com sua nova senha.')
       navigate('/login', { replace: true })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Erro ao redefinir senha'
-      alert(message)
+      notify(message)
     } finally {
       setLoading(false)
     }
-  }
-
-  if (isRecovery === null) {
-    return (
-      <main className="login-page">
-        <div className="login-panel login-panel-form" style={{ backgroundImage: `url(${loginBg})` }}>
-          <div className="login-form-wrap">
-            <p className="login-reset-hint">Verificando link...</p>
-          </div>
-        </div>
-      </main>
-    )
   }
 
   if (!isRecovery) {
@@ -108,7 +78,7 @@ export default function RedefinirSenha() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={8}
               />
             </label>
 
@@ -122,7 +92,7 @@ export default function RedefinirSenha() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={8}
               />
             </label>
 
@@ -136,19 +106,12 @@ export default function RedefinirSenha() {
           </form>
         </div>
 
-        <div className="login-brand-bottom">
-          <img
-            src="/images/logo-login-bottom.jpg"
-            alt="Luxtia"
-            className="login-brand-logo-img"
-          />
-        </div>
       </div>
 
       <div className="login-panel login-panel-brand" aria-hidden="true">
         <img
-          src="/images/logo-luxtia-2.jpg"
-          alt="Luxtia"
+          src="/images/luxbrain-mark.png"
+          alt="LuxBrain"
           className="login-logo"
         />
       </div>

@@ -1,0 +1,325 @@
+/* Hub Governança — visão consolidada (dados já existentes na API) */
+
+.governanca-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.governanca-lead {
+  margin: 0;
+  max-width: 720px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-status {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-status-error {
+  color: var(--error, #b23a2e);
+}
+
+.governanca-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.governanca-kpi {
+  background: var(--surface, #fff);
+  border: 1px solid var(--base-200, #e8e4de);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.governanca-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-kpi-value {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--purple-600, #4a3a66);
+  line-height: 1.1;
+}
+
+.governanca-kpi-value.is-ok {
+  color: var(--success, #2e7d5b);
+}
+
+.governanca-kpi-value.is-bad {
+  color: var(--error, #b23a2e);
+}
+
+.governanca-kpi-meta {
+  font-size: 12px;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.governanca-card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--base-200, #e8e4de);
+  border-radius: 16px;
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 220px;
+}
+
+.governanca-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.governanca-card-head h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-900, #1a1520);
+}
+
+.governanca-card-head p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink-500, #6b6275);
+  line-height: 1.4;
+}
+
+.governanca-btn {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--purple-700, #3a2c52);
+  border-radius: 10px;
+  background: var(--purple-800, #2e2340);
+  color: var(--base-50, #faf9f7);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.governanca-btn:hover {
+  background: var(--purple-700, #3a2c52);
+}
+
+.governanca-btn-secondary {
+  background: #fff;
+  color: var(--purple-800, #2e2340);
+  border-color: var(--base-200, #e8e4de);
+}
+
+.governanca-btn-secondary:hover {
+  background: var(--base-100, #f4f2ee);
+}
+
+.governanca-stat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.governanca-stat-list li {
+  background: var(--base-50, #faf9f7);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.governanca-stat-list span {
+  font-size: 12px;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-stat-list strong {
+  font-size: 18px;
+  color: var(--ink-900, #1a1520);
+}
+
+.governanca-user-preview,
+.governanca-agent-list,
+.governanca-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.governanca-user-preview li,
+.governanca-agent-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(46, 35, 64, 0.03);
+}
+
+.governanca-user-name,
+.governanca-agent-list strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-900, #1a1520);
+}
+
+.governanca-user-meta,
+.governanca-agent-list span {
+  font-size: 12px;
+  color: var(--ink-500, #6b6275);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.governanca-rules li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 16px;
+  color: var(--ink-700, #3d3548);
+}
+
+.governanca-rules li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold-500, #c9a24b);
+}
+
+.governanca-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.governanca-dl div {
+  background: var(--base-50, #faf9f7);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.governanca-dl dt {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-dl dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-900, #1a1520);
+  text-transform: capitalize;
+}
+
+.governanca-dl dd.is-ok {
+  color: var(--success, #2e7d5b);
+}
+
+.governanca-dl dd.is-bad {
+  color: var(--error, #b23a2e);
+}
+
+.governanca-note,
+.governanca-empty {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-500, #6b6275);
+}
+
+.governanca-actions h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-900, #1a1520);
+}
+
+.governanca-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.governanca-actions-grid button {
+  height: 42px;
+  border: 1px solid var(--base-200, #e8e4de);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--purple-800, #2e2340);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.governanca-actions-grid button:hover {
+  border-color: var(--purple-400, #7a6699);
+  background: var(--purple-50, #f5f1f9);
+}
+
+@media (max-width: 1100px) {
+  .governanca-kpis,
+  .governanca-grid,
+  .governanca-actions-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .governanca-stat-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .governanca-kpis,
+  .governanca-grid,
+  .governanca-actions-grid,
+  .governanca-dl {
+    grid-template-columns: 1fr;
+  }
+
+  .governanca-card-head {
+    flex-direction: column;
+  }
+
+  .governanca-btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,104 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: luxbrain-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-luxbrain}
+      POSTGRES_USER: ${POSTGRES_USER:-luxbrain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./app/sql/001_schema_inicial.sql:/docker-entrypoint-initdb.d/001_schema_inicial.sql:ro
+      - ./app/sql/002_configuracoes_sistema.sql:/docker-entrypoint-initdb.d/002_configuracoes_sistema.sql:ro
+    ports:
+      # Só localhost — a API fala com o Postgres pela rede interna do Docker
+      # (hostname "postgres"), nunca por esta porta publicada. Publicá-la em
+      # 0.0.0.0 expunha o banco à internet sem necessidade; 127.0.0.1 mantém
+      # o acesso administrativo local (psql -h 127.0.0.1) sem expor externamente.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-luxbrain} -d ${POSTGRES_DB:-luxbrain}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: luxbrain-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      FUSO_HORARIO: America/Sao_Paulo
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      JWT_SECRET: ${JWT_SECRET}
+      AMBIENTE: ${AMBIENTE:-desenvolvimento}
+      # Pool pequeno de propósito (Fase 2): este processo só faz consultas
+      # rápidas de request/response — quem segura conexão pelo tempo de
+      # espera do webhook agora é o serviço `worker` abaixo, com seu próprio
+      # pool. Ver app/database.py e app/config.py.
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/status')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Fase 2 — processa o webhook dos agentes fora do processo que serve HTTP
+  # (ver app/worker.py). Mesma imagem da API (Dockerfile.api inalterado),
+  # só muda o `command`. Sobrevive a restart/deploy da API sem perder
+  # trabalho em andamento; escala independente dela (`docker compose up -d
+  # --scale worker=N` — por isso NÃO fixamos container_name aqui, diferente
+  # dos outros serviços, já que nomes fixos colidem sob --scale).
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      FUSO_HORARIO: America/Sao_Paulo
+      AMBIENTE: ${AMBIENTE:-desenvolvimento}
+      DB_POOL_SIZE: "20"
+      DB_MAX_OVERFLOW: "10"
+      WORKER_CONCORRENCIA_MAXIMA: "30"
+      WORKER_MAX_POR_EMPRESA: "3"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Folga sobre o timeout de webhook (120s padrão) para desligar sem
+    # cortar uma chamada em andamento — ver handler de SIGTERM em
+    # app/worker.py.
+    stop_grace_period: 150s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: luxbrain-frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+
+volumes:
+  postgres_data:

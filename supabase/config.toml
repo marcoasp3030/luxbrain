@@ -1,4 +1,0 @@
-# Supabase Configuration
-
-[functions.chat-agent]
-verify_jwt = true

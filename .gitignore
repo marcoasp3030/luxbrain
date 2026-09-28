@@ -36,9 +36,27 @@ tsconfig.tsbuildinfo
 # Vite cache
 .vite/
 
-# Supabase CLI local temp (project-ref, pooler-url, etc.)
-supabase/.temp/
+# Playwright (tests/e2e)
+test-results/
+playwright-report/
+blob-report/
 
 # Capacitor (se for usar no futuro)
 android/
 ios/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Dados locais / volumes
+data/imagens/*
+!data/imagens/.gitkeep
+data/*
+!data/imagens/
+!data/imagens/.gitkeep

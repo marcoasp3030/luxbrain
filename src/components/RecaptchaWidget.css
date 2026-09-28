@@ -1,0 +1,16 @@
+.recaptcha-widget {
+  display: flex;
+  justify-content: center;
+  min-height: 78px;
+}
+
+.recaptcha-erro {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--error);
+  border-radius: 9px;
+  color: var(--error);
+  background: var(--surface);
+  font-size: 13px;
+  text-align: center;
+}

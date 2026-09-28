@@ -1,0 +1,196 @@
+/* Tela de aceite — card legível acima do overlay do login */
+
+.politica-page .politica-panel {
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+}
+
+.politica-card {
+  position: relative;
+  z-index: 3;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 3rem);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 28px 24px;
+  border-radius: 18px;
+  background: #faf9f7;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 18px 48px rgba(20, 10, 40, 0.35);
+  color: #1a1520;
+  overflow: hidden;
+}
+
+.politica-card-header {
+  flex-shrink: 0;
+}
+
+.politica-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a6d24;
+}
+
+.politica-titulo {
+  margin: 0 0 8px;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.6rem, 2.4vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #2e2340;
+  line-height: 1.15;
+}
+
+.politica-intro {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #534b5e;
+}
+
+.politica-texto {
+  flex: 1 1 auto;
+  min-height: 220px;
+  max-height: min(48vh, 420px);
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+  border-radius: 12px;
+  border: 1px solid #e8e4de;
+  background: #ffffff;
+  color: #1a1520;
+  font-size: 16px;
+  line-height: 1.65;
+  scrollbar-gutter: stable;
+}
+
+.politica-texto:focus {
+  outline: 2px solid rgba(93, 74, 126, 0.45);
+  outline-offset: 2px;
+}
+
+.politica-texto p {
+  margin: 0 0 14px;
+}
+
+.politica-texto p:last-child {
+  margin-bottom: 0;
+}
+
+.politica-aceite-box {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(46, 35, 64, 0.06);
+  border: 1px solid rgba(46, 35, 64, 0.12);
+}
+
+.politica-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #1a1520;
+  cursor: pointer;
+}
+
+.politica-check input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #2e2340;
+  cursor: pointer;
+}
+
+.politica-data {
+  margin: 0 0 0 30px;
+  font-size: 16px;
+  color: #534b5e;
+}
+
+.politica-data time {
+  font-weight: 700;
+  color: #2e2340;
+}
+
+.politica-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.politica-btn-primary {
+  height: 46px;
+  border: none;
+  border-radius: 12px;
+  background: #2e2340;
+  color: #faf9f7;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.politica-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.politica-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.politica-sair {
+  border: none;
+  background: transparent;
+  color: #534b5e;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 8px;
+}
+
+.politica-sair:hover {
+  color: #2e2340;
+}
+
+.politica-status {
+  margin: 0;
+  font-size: 16px;
+  color: #534b5e;
+}
+
+.politica-status-error {
+  color: #b42318;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .politica-page .politica-panel {
+    padding: 1rem;
+  }
+
+  .politica-card {
+    max-height: none;
+    padding: 22px 18px 20px;
+  }
+
+  .politica-texto {
+    min-height: 180px;
+    max-height: 40vh;
+  }
+}

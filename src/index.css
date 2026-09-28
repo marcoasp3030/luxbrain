@@ -1,46 +1,15 @@
+@import './styles/tokens.css';
+
 :root {
-  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-ui);
+  line-height: var(--line-body);
   font-weight: 400;
-  color: #1a1a1a;
-  background-color: #f8f9fa;
-
-  /* Figma palette — novo layout (tema claro) */
-  --color-bg-page: #F5F5F5;
-  --color-bg-sidebar: #E4E4E4;
-  --color-bg-header: transparent;
-  --color-bg-card: #FFFFFF;
-  --color-primary: #160436;
-  --color-primary-dark: #571247;
-  --color-pink: #BD289B;
-  --color-teal: #3FDEBF;
-  --color-peach: #F9C8AF;
-  --color-blue: #0E64C7;
-  --color-orange: #D77F28;
-  --color-text: #FFF;
-  --color-text-dark: rgba(22, 4, 54, 0.9);
-  --color-text-muted: rgba(22, 4, 54, 0.65);
-  --color-breadcrumb: #571247;
-  --sidebar-width: 295px;
-  --shadow-card: 0 2px 16px rgba(22, 4, 54, 0.06);
-  --gradient-welcome: linear-gradient(88deg, #160436 6.66%, #571247 85.79%);
-  --gradient-kpi-teal: rgba(63, 222, 191, 0.18);
-  --gradient-kpi-orange: rgba(215, 127, 40, 0.16);
-  --gradient-kpi-blue: rgba(14, 100, 199, 0.12);
-  --gradient-kpi-pink: rgba(189, 40, 155, 0.12);
-  --kpi-text-teal: #0f766e;
-  --kpi-text-orange: #c2410c;
-  --kpi-text-blue: #0E64C7;
-  --kpi-text-pink: #571247;
-  --gradient-card: #FFFFFF;
-  --gradient-chart-bg: #FFFFFF;
-
-  /* Breakpoints */
-  --bp-sm: 480px;
-  --bp-md: 768px;
-  --bp-lg: 980px;
-  --bp-xl: 1200px;
-  --bp-2xl: 1600px;
+  font-size: var(--font-size-body);
+  color: var(--ink-900);
+  background-color: var(--base-50);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -53,21 +22,78 @@
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--base-50);
+  color: var(--ink-900);
 }
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
-input, button {
+h1,
+h2,
+h3,
+.titulo-marca,
+.dashboard-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--purple-600);
+  letter-spacing: -0.02em;
+}
+
+input,
+button,
+textarea,
+select {
   font: inherit;
 }
 
 a {
-  color: inherit;
+  color: var(--purple-500);
   text-decoration: none;
 }
 
 a:hover {
+  color: var(--purple-400);
   text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  button:not(.dashboard-hamburger) {
+    min-height: 44px;
+  }
+
+  .governanca-lead,
+  .governanca-card-head p,
+  .governanca-note,
+  .governanca-empty,
+  .config-card-header p,
+  .finance-card-subtitle,
+  .finance-contracted-desc,
+  .publish-agents-toolbar-text p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+/* Botão primário do sistema (sem gradiente saturado / sem glow) */
+.btn-primario,
+.config-save-btn,
+.admin-modal-submit-btn,
+.publish-agents-btn {
+  background: var(--purple-800) !important;
+  color: var(--base-50) !important;
+  border: 1px solid var(--purple-700) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.btn-primario:hover,
+.config-save-btn:hover:not(:disabled),
+.admin-modal-submit-btn:hover,
+.publish-agents-btn:hover {
+  background: var(--purple-700) !important;
+  filter: none !important;
 }

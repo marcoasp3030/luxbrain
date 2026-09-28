@@ -1,0 +1,84 @@
+/* NotFound — Zona A (conteúdo), cartão editorial centralizado */
+
+.notfound-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  font-family: var(--font-ui);
+  background: var(--grad-editorial);
+}
+
+.notfound-card {
+  max-width: 420px;
+  text-align: center;
+  padding: 3rem 2.5rem;
+  background: var(--surface);
+  border: 1px solid var(--base-200);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.notfound-eyebrow {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-700);
+  margin-bottom: 1.5rem;
+}
+
+.notfound-code {
+  font-family: var(--font-display);
+  font-size: var(--font-size-display);
+  font-weight: 600;
+  color: var(--purple-800);
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.notfound-title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h3);
+  font-weight: 600;
+  color: var(--ink-900);
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.01em;
+}
+
+.notfound-text {
+  font-size: var(--font-size-body);
+  line-height: var(--line-body);
+  color: var(--ink-500);
+  margin-bottom: 2rem;
+}
+
+.notfound-link {
+  display: inline-block;
+  padding: 0.875rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--base-50);
+  background: var(--purple-800);
+  border: 1px solid var(--purple-800);
+  border-radius: 10px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.notfound-link:hover {
+  background: var(--purple-900);
+  border-color: var(--purple-900);
+}
+
+@media (max-width: 480px) {
+  .notfound-card {
+    padding: 2.5rem 1.75rem;
+  }
+
+  .notfound-code {
+    font-size: 3.5rem;
+  }
+}

@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>LuxBrain — Redesign da identidade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#3A2C52;
+    --ink-deep:#2E2340;
+    --ink-mid:#4A3A66;
+    --muted:#6B6275;
+    --subtle:#8B8391;
+    --gold:#C9A24B;
+    --gold-soft:#EADFBC;
+    --lav-50:#F5F1F9;
+    --lav-100:#E9E2F0;
+    --lav-200:#CFC4DB;
+    --lav-300:#A594BD;
+    --cream:#FAF9F7;
+    --cream-2:#F4F2EE;
+    --line:#E8E4DE;
+    --white:#FFFFFF;
+    --sage:#4F7A63;
+    --sage-soft:#E1EBE4;
+    --rust:#A85D3F;
+    --rust-soft:#F3E3DA;
+    --teal:#3E6B72;
+    --wine:#8C4B5E;
+    --radius:12px;
+    --shadow: 0 1px 2px rgba(58,44,82,.06), 0 8px 24px rgba(58,44,82,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.serif{font-family:'Fraunces',Georgia,serif;}
+  .eyebrow{
+    font-size:11px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--subtle);
+  }
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+
+  /* ---------- shell ---------- */
+  .app{display:grid; grid-template-columns:240px 1fr; min-height:100vh;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    background:var(--ink-deep);
+    color:var(--lav-100);
+    padding:26px 18px;
+    display:flex; flex-direction:column;
+  }
+  .brand{display:flex; align-items:center; gap:10px; padding:0 6px 26px 6px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,.09);}
+  .brand svg{width:30px; height:30px; flex:none;}
+  .brand .p{fill:#F5F1F9;} .brand .g{fill:var(--gold);} .brand .c{fill:var(--ink-deep);}
+  .brand-word{font-family:'Fraunces',serif; font-weight:600; font-size:19px; color:#fff; line-height:1;}
+  .brand-sub{font-size:8.5px; letter-spacing:.13em; color:var(--lav-300); text-transform:uppercase; margin-top:3px;}
+
+  nav.navlist{display:flex; flex-direction:column; gap:3px; margin-top:6px;}
+  .navitem{
+    display:flex; align-items:center; gap:11px;
+    padding:10px 12px; border-radius:9px;
+    font-size:13.5px; font-weight:500; color:var(--lav-200);
+    background:transparent; border:none; text-align:left; width:100%;
+    transition:background .15s ease, color .15s ease;
+  }
+  .navitem svg{width:17px;height:17px;flex:none; opacity:.85;}
+  .navitem:hover{background:rgba(255,255,255,.06); color:#fff;}
+  .navitem.active{background:rgba(201,162,75,.16); color:#fff;}
+  .navitem.active svg{color:var(--gold); opacity:1;}
+  .subnav{display:flex; flex-direction:column; gap:1px; margin:2px 0 8px 40px; overflow:hidden; max-height:0; transition:max-height .18s ease;}
+  .subnav.open{max-height:120px;}
+  .subitem{
+    padding:7px 10px; border-radius:7px; font-size:12.5px; color:var(--lav-300);
+    background:transparent; border:none; text-align:left; width:calc(100% - 0px);
+  }
+  .subitem:hover{color:#fff;}
+  .subitem.active{color:var(--gold); font-weight:600;}
+  .sidebar-foot{margin-top:auto; padding-top:18px; border-top:1px solid rgba(255,255,255,.09);}
+  .sidebar-foot .tag{font-size:10.5px; color:var(--lav-300); letter-spacing:.05em;}
+  .sidebar-foot .tag b{color:var(--gold); font-weight:600;}
+
+  /* ---------- main ---------- */
+  .main{display:flex; flex-direction:column; min-width:0;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 36px; background:var(--white); border-bottom:1px solid var(--line);
+  }
+  .topbar h1{font-size:25px; font-weight:600; margin:2px 0 0 0; color:var(--ink);}
+  .profile{display:flex; align-items:center; gap:10px;}
+  .avatar-round{
+    width:36px; height:36px; border-radius:50%; background:var(--ink);
+    color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:12.5px; font-weight:700; font-family:'Fraunces',serif; flex:none;
+  }
+  .profile-name{font-size:13px; font-weight:600; color:var(--ink); line-height:1.25;}
+  .profile-role{font-size:11px; color:var(--subtle);}
+  .content{padding:30px 36px 60px; flex:1;}
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  /* ---------- generic card ---------- */
+  .card{
+    background:var(--white); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:22px;
+  }
+  .card-title{font-size:16px; font-weight:600; margin:0 0 2px 0;}
+  .card-sub{font-size:12px; color:var(--subtle); margin:0 0 16px 0;}
+  .link-more{font-size:12px; font-weight:600; color:var(--ink); text-decoration:none; white-space:nowrap;}
+  .row-between{display:flex; align-items:baseline; justify-content:space-between; gap:12px;}
+
+  .grid{display:grid; gap:20px;}
+  .g-12{grid-template-columns:repeat(12,1fr);}
+  .span-4{grid-column:span 4;} .span-6{grid-column:span 6;} .span-8{grid-column:span 8;}
+  .span-3{grid-column:span 3;} .span-9{grid-column:span 9;} .span-12{grid-column:span 12;}
+  .span-5{grid-column:span 5;} .span-7{grid-column:span 7;}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    border-radius:9px; padding:10px 16px; font-size:13px; font-weight:600;
+    border:1px solid transparent; transition:opacity .15s ease, background .15s ease;
+  }
+  .btn svg{width:15px;height:15px;}
+  .btn-primary{background:var(--ink); color:#fff;}
+  .btn-primary:hover{background:var(--ink-mid);}
+  .btn-ghost{background:transparent; color:var(--ink); border-color:var(--line);}
+  .btn-ghost:hover{background:var(--lav-50);}
+  .btn-gold{background:var(--gold); color:var(--ink-deep);}
+  .btn-gold:hover{opacity:.88;}
+  .btn-sm{padding:7px 12px; font-size:12px;}
+  .btn-block{width:100%; justify-content:center;}
+
+  .badge{display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px;}
+  .badge-sage{background:var(--sage-soft); color:var(--sage);}
+  .badge-gold{background:var(--gold-soft); color:#8a6a1f;}
+  .badge-rust{background:var(--rust-soft); color:var(--rust);}
+  .badge-lav{background:var(--lav-100); color:var(--ink-mid);}
+
+  /* ---------- icon defs ---------- */
+  .ic{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+
+  /* ================= DASHBOARD ================= */
+  .welcome-card{background:linear-gradient(135deg, var(--ink) 0%, var(--ink-mid) 100%); color:#fff; border:none;}
+  .welcome-card h2{font-size:23px; margin:0 0 6px 0; color:#fff;}
+  .welcome-card p{font-size:13px; color:var(--lav-200); margin:0 0 18px 0; max-width:380px;}
+  .avatar-stack{display:flex; align-items:center;}
+  .avatar-stack .mini{
+    width:32px; height:32px; border-radius:50%; border:2px solid var(--ink-mid);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700;
+    font-family:'Fraunces',serif; color:#fff; margin-left:-8px;
+  }
+  .avatar-stack .mini:first-child{margin-left:0;}
+
+  .stat-tile{background:var(--white); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow);}
+  .stat-tile .eyebrow{margin-bottom:6px;}
+  .stat-tile .val{font-size:24px; font-weight:600; font-family:'Fraunces',serif; color:var(--ink);}
+  .stat-tile .delta{font-size:11.5px; margin-top:6px; display:flex; align-items:center; gap:4px; font-weight:600;}
+  .delta.up{color:var(--sage);} .delta.down{color:var(--rust);}
+  .delta svg{width:12px;height:12px;}
+
+  .activity-item{display:flex; gap:11px; padding:11px 0; border-bottom:1px solid var(--line);}
+  .activity-item:last-child{border-bottom:none; padding-bottom:0;}
+  .act-dot{width:30px; height:30px; border-radius:50%; background:var(--lav-50); display:flex; align-items:center; justify-content:center; flex:none;}
+  .act-dot svg{width:14px;height:14px; color:var(--ink-mid);}
+  .act-text{font-size:12.5px; color:var(--ink); line-height:1.4;}
+  .act-time{font-size:11px; color:var(--subtle); margin-top:2px;}
+
+  .donut-wrap{display:flex; align-items:center; gap:18px;}
+  .donut{width:108px; height:108px; border-radius:50%; flex:none; position:relative;}
+  .donut::after{content:''; position:absolute; inset:19px; background:var(--white); border-radius:50%;}
+  .legend{display:flex; flex-direction:column; gap:7px; font-size:12px;}
+  .legend .lg{display:flex; align-items:center; gap:7px; color:var(--muted);}
+  .legend .sw{width:8px; height:8px; border-radius:2px; flex:none;}
+  .legend b{color:var(--ink); font-weight:700;}
+
+  .attn-item{display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:12.5px; color:var(--muted); line-height:1.4;}
+  .attn-item:last-child{border-bottom:none;}
+  .attn-item svg{width:15px; height:15px; color:var(--rust); flex:none; margin-top:1px;}
+
+  .barchart{display:flex; align-items:flex-end; gap:12px; height:150px; padding-top:8px;}
+  .barchart .bg{display:flex; flex-direction:column; align-items:center; gap:6px; flex:1;}
+  .barchart .bars{display:flex; align-items:flex-end; gap:3px; height:120px;}
+  .barchart .bar{width:9px; border-radius:3px 3px 0 0;}
+  .barchart .lbl{font-size:10.5px; color:var(--subtle); font-weight:600;}
+  .chart-legend{display:flex; gap:16px; font-size:11.5px; color:var(--muted); margin-top:14px;}
+  .chart-legend .lg{display:flex; align-items:center; gap:6px;}
+  .chart-legend .sw{width:9px; height:9px; border-radius:2px;}
+
+  .telem-row{display:flex; align-items:center; gap:14px; padding:10px 0;}
+  .telem-label{font-size:12.5px; color:var(--muted); width:190px; flex:none;}
+  .telem-bar{flex:1; height:7px; border-radius:99px; background:var(--lav-50); overflow:hidden;}
+  .telem-bar span{display:block; height:100%; border-radius:99px; background:var(--ink-mid);}
+  .telem-val{font-size:12.5px; font-weight:700; color:var(--ink); width:56px; text-align:right; flex:none;}
+
+  .kpi-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  .kpi-tile{border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:var(--cream-2);}
+  .kpi-tile .eyebrow{font-size:10.5px;}
+  .kpi-tile .val{font-family:'Fraunces',serif; font-size:19px; font-weight:600; margin-top:4px;}
+  .kpi-tile .delta{margin-top:6px;}
+
+  /* ================= AGENTES ================= */
+  .agent-card{background:var(--white); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px; display:flex; flex-direction:column; gap:14px;}
+  .agent-top{display:flex; align-items:center; gap:12px;}
+  .agent-avatar{width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:15px; color:#fff; flex:none;}
+  .agent-name{font-size:16px; font-weight:600; font-family:'Fraunces',serif;}
+  .agent-role{font-size:11.5px; color:var(--subtle); text-transform:uppercase; letter-spacing:.06em;}
+  .agent-desc{font-size:12.5px; color:var(--muted); line-height:1.55; min-height:60px;}
+
+  /* ================= CHAT ================= */
+  .chat-shell{display:flex; flex-direction:column; height:calc(100vh - 175px); min-height:520px;}
+  .chat-header{display:flex; align-items:center; justify-content:space-between; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:18px;}
+  .chat-who{display:flex; align-items:center; gap:12px;}
+  .chat-who .agent-avatar{width:44px;height:44px;}
+  .online-dot{width:7px; height:7px; border-radius:50%; background:var(--sage); display:inline-block; margin-right:5px;}
+  .stat-chip-row{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .stat-chip{border:1px solid var(--line); border-radius:10px; padding:10px 14px; background:var(--cream-2);}
+  .stat-chip .eyebrow{font-size:10px;}
+  .stat-chip .val{font-family:'Fraunces',serif; font-weight:600; font-size:16px; margin-top:3px;}
+
+  .chat-scroll{flex:1; overflow-y:auto; padding:6px 4px 20px; display:flex; flex-direction:column; gap:16px;}
+  .msg{display:flex; gap:11px; max-width:88%;}
+  .msg.user{align-self:flex-end; flex-direction:row-reverse;}
+  .msg .bubble-avatar{width:32px;height:32px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:11.5px; color:#fff;}
+  .msg.user .bubble-avatar{background:var(--ink-deep);}
+  .bubble{background:var(--white); border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:13px; line-height:1.6; color:var(--ink); box-shadow:var(--shadow);}
+  .msg.user .bubble{background:var(--ink); color:#fff; border-color:var(--ink);}
+
+  .insight-card{background:var(--cream-2); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px;}
+  .insight-title{display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-mid); margin-bottom:8px;}
+  .insight-title svg{width:14px;height:14px; color:var(--gold);}
+  .mini-telem{display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; font-size:12px;}
+  .mini-telem .mt-row{display:flex; justify-content:space-between; color:var(--muted); border-bottom:1px dashed var(--line); padding-bottom:5px;}
+  .mini-telem .mt-row b{color:var(--ink); font-weight:700;}
+
+  .quick-row{display:flex; flex-wrap:wrap; gap:9px; margin-top:12px;}
+  .quick-chip{border:1px solid var(--line); background:#fff; border-radius:10px; padding:9px 13px; font-size:12px; font-weight:600; color:var(--ink); text-align:left; display:flex; flex-direction:column; gap:2px; min-width:130px;}
+  .quick-chip small{font-size:10.5px; font-weight:400; color:var(--subtle);}
+  .quick-chip:hover{background:var(--lav-50); border-color:var(--lav-300);}
+
+  .lead-cards{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0;}
+  .lead-card{border:1px solid var(--line); border-radius:10px; padding:13px 14px; background:#fff;}
+  .lead-card .lc-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px;}
+  .lead-card .lc-name{font-size:12.5px; font-weight:700;}
+  .lead-card .lc-seg{font-size:10.5px; color:var(--subtle);}
+  .lead-card .lc-val{font-family:'Fraunces',serif; font-size:17px; font-weight:600; margin:6px 0 8px;}
+  .lead-card .lc-notes{font-size:10.5px; color:var(--muted); line-height:1.5; margin-bottom:8px;}
+  .lead-card .lc-bar{height:5px; border-radius:99px; background:var(--lav-50); overflow:hidden; margin-bottom:8px;}
+  .lead-card .lc-bar span{display:block; height:100%; background:var(--sage);}
+  .lead-card .lc-btn{font-size:11px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:4px;}
+
+  .risk-item{display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line);}
+  .risk-item:last-child{border-bottom:none;}
+  .risk-tag{width:34px;height:34px; border-radius:9px; background:var(--rust-soft); color:var(--rust); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:11px; flex:none;}
+  .risk-text b{font-size:12.5px;} .risk-text div{font-size:11px; color:var(--subtle); margin-top:2px;}
+  .risk-cta{margin-left:auto; font-size:11px; font-weight:700; color:var(--rust); white-space:nowrap;}
+
+  .mini-bars{display:flex; align-items:flex-end; gap:6px; height:70px;}
+  .mini-bars .b{width:14px; border-radius:3px 3px 0 0; background:var(--ink-mid);}
+
+  .linechart{width:100%; height:auto;}
+
+  .chat-input-row{display:flex; gap:10px; margin-top:16px; align-items:center;}
+  .chat-input{flex:1; border:1px solid var(--line); border-radius:12px; padding:13px 16px; font-size:13px; background:#fff;}
+  .chat-input:focus{outline:none; border-color:var(--ink-mid);}
+  .send-btn{width:44px; height:44px; border-radius:12px; background:var(--ink); border:none; color:#fff; display:flex; align-items:center; justify-content:center; flex:none;}
+  .send-btn svg{width:17px;height:17px;}
+  .send-btn:hover{background:var(--ink-mid);}
+  .send-btn:active{transform:scale(.94);}
+
+  .typing-bubble{display:flex; gap:4px; align-items:center; padding:4px 2px;}
+  .typing-bubble span{width:6px; height:6px; border-radius:50%; background:var(--lav-300); animation:typingBounce 1.1s infinite ease-in-out;}
+  .typing-bubble span:nth-child(2){animation-delay:.15s;} .typing-bubble span:nth-child(3){animation-delay:.3s;}
+  @keyframes typingBounce{0%,60%,100%{transform:translateY(0); opacity:.5;} 30%{transform:translateY(-4px); opacity:1;}}
+
+  .quick-chip{cursor:pointer;} .lc-btn{cursor:pointer;} .risk-cta{cursor:pointer;}
+  .lc-btn:hover, .risk-cta:hover{text-decoration:underline;}
+  .perm-icon{cursor:pointer; display:inline-flex; padding:4px; border-radius:6px;}
+  .perm-icon:hover{background:var(--lav-50);}
+
+  /* ---- toasts ---- */
+  #toast-wrap{position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:10px; z-index:100;}
+  .toast{background:var(--ink); color:#fff; padding:12px 16px; border-radius:10px; font-size:12.5px; font-weight:600; box-shadow:0 12px 30px rgba(46,35,64,.3); display:flex; align-items:center; gap:9px; opacity:0; transform:translateY(8px); transition:opacity .25s ease, transform .25s ease; max-width:300px;}
+  .toast.show{opacity:1; transform:translateY(0);}
+  .toast svg{width:15px;height:15px; color:var(--gold); flex:none;}
+
+  /* ================= ADMIN / GOVERNANÇA ================= */
+  .tab-bar{display:flex; gap:6px; border-bottom:1px solid var(--line); margin-bottom:22px;}
+  .tab-btn{background:none; border:none; padding:11px 4px; margin-right:22px; font-size:13.5px; font-weight:600; color:var(--subtle); border-bottom:2px solid transparent; position:relative; top:1px;}
+  .tab-btn.active{color:var(--ink); border-bottom-color:var(--gold);}
+  .admin-stat-row{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:22px;}
+  .search-row{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:10px; padding:9px 14px; background:#fff; max-width:280px; margin-bottom:16px;}
+  .search-row svg{width:15px;height:15px; color:var(--subtle);}
+  .search-row input{border:none; outline:none; font-size:12.5px; width:100%; background:transparent;}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  thead th{text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--subtle); font-weight:700; padding:0 10px 10px; border-bottom:1px solid var(--line);}
+  tbody td{padding:13px 10px; border-bottom:1px solid var(--line); color:var(--ink); vertical-align:middle;}
+  tbody tr:hover{background:var(--lav-50);}
+  .audit-row{cursor:pointer;}
+  .audit-detail{display:none; background:var(--cream-2);}
+  .audit-detail td{font-size:11.5px; color:var(--muted); padding:9px 10px 9px 44px; border-bottom:1px solid var(--line);}
+  .audit-detail.open{display:table-row;}
+  .cell-user{display:flex; align-items:center; gap:10px;}
+  .cell-user .avatar-round{width:30px;height:30px; font-size:11px;}
+  .cell-user b{font-size:12.5px;}
+  .cell-sub{font-size:11px; color:var(--subtle);}
+
+  /* ---- modal ---- */
+  .overlay{position:fixed; inset:0; background:rgba(46,35,64,.55); display:none; align-items:center; justify-content:center; z-index:50;}
+  .overlay.open{display:flex;}
+  .modal{background:#fff; border-radius:16px; width:380px; padding:26px; box-shadow:0 24px 60px rgba(46,35,64,.35);}
+  .modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .modal-head h3{font-size:18px; margin:0;}
+  .modal-close{border:none; background:var(--lav-50); border-radius:8px; width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--muted);}
+  .field{margin-bottom:13px;}
+  .field label{display:block; font-size:11.5px; font-weight:600; color:var(--muted); margin-bottom:5px;}
+  .field input, .field select{width:100%; border:1px solid var(--line); border-radius:8px; padding:9px 11px; font-size:12.5px;}
+  .field input:focus, .field select:focus{outline:none; border-color:var(--ink-mid);}
+  .chip-check{display:flex; gap:8px; flex-wrap:wrap;}
+  .chip-check label{display:flex; align-items:center; gap:5px; font-size:11.5px; border:1px solid var(--line); padding:5px 10px; border-radius:99px; color:var(--muted);}
+
+  /* ================= PLANO / FINANCEIRO ================= */
+  .plan-hero{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:22px;}
+  .plan-hero .stat-tile .val{color:var(--ink);}
+  .plan-hero .stat-tile.accent .val{color:var(--sage);}
+
+  /* ================= AI STORE ================= */
+  .store-intro{max-width:640px;}
+  .filter-row{display:flex; gap:9px; margin:18px 0 6px; flex-wrap:wrap;}
+  .filter-pill{border:1px solid var(--line); background:#fff; border-radius:99px; padding:7px 15px; font-size:12px; font-weight:600; color:var(--muted);}
+  .filter-pill.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .section-head{display:flex; align-items:baseline; justify-content:space-between; margin:30px 0 14px;}
+  .section-head h3{font-size:16px; font-weight:600; margin:0;}
+  .section-head span{font-size:12px; color:var(--subtle);}
+  .tier-badge{font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:99px;}
+  .tier-badge.assistente{background:var(--lav-100); color:var(--ink-mid);}
+  .tier-badge.analista{background:var(--gold-soft); color:#8a6a1f;}
+  .store-card{border:1px solid var(--line); border-radius:12px; padding:16px; background:#fff; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:10px;}
+  .store-card .sc-top{display:flex; align-items:flex-start; justify-content:space-between;}
+  .store-card .agent-avatar{width:40px;height:40px; font-size:12.5px;}
+  .store-card .sc-name{font-size:13.5px; font-weight:700; margin-top:9px;}
+  .store-card .sc-desc{font-size:11.5px; color:var(--muted); line-height:1.5; flex:1; min-height:48px;}
+  .store-card .sc-foot{display:flex; align-items:center; justify-content:space-between; margin-top:2px;}
+  .store-card .sc-price{font-family:'Fraunces',serif; font-size:14px; font-weight:600;}
+  .store-card .sc-price small{font-family:'Inter',sans-serif; font-weight:400; font-size:10px; color:var(--subtle);}
+
+  .hired-agent{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:10px; padding:13px 14px;}
+  .hired-agent .agent-avatar{width:38px;height:38px; font-size:12px;}
+  .hired-agent .hname{font-size:13px; font-weight:700;}
+  .hired-agent .hrole{font-size:11px; color:var(--subtle);}
+  .hired-agent .hprice{margin-left:auto; text-align:right;}
+  .hired-agent .hprice b{font-family:'Fraunces',serif; font-size:14px;}
+  .hired-agent .hprice div{font-size:10.5px; color:var(--subtle);}
+
+  .invoice-row{display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--line); font-size:12.5px;}
+  .invoice-row:last-child{border-bottom:none;}
+  .invoice-row .im{color:var(--subtle); font-size:11px;}
+
+  .market-card{border:1px solid var(--line); border-radius:10px; padding:15px; position:relative; background:#fff;}
+  .market-card .pop{position:absolute; top:-9px; left:14px; background:var(--gold); color:var(--ink-deep); font-size:10px; font-weight:700; padding:2px 9px; border-radius:99px;}
+  .market-card .agent-avatar{width:38px;height:38px; font-size:12px; margin-bottom:10px;}
+  .market-card .mname{font-size:13px; font-weight:700;}
+  .market-card .mrole{font-size:11px; color:var(--subtle); margin-bottom:8px;}
+  .market-card .mprice{font-family:'Fraunces',serif; font-size:16px; font-weight:600; margin-bottom:10px;}
+
+  ::-webkit-scrollbar{width:8px;} ::-webkit-scrollbar-thumb{background:var(--lav-200); border-radius:99px;}
+</style>
+</head>
+<body>
+
+<!-- ================= ICON SYMBOLS ================= -->
+<svg style="display:none">
+<defs>
+<symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="ic-agents" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><circle cx="9.6" cy="13.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.4" cy="13.5" r="1.1" fill="currentColor" stroke="none"/><line x1="12" y1="8" x2="12" y2="4.2"/><circle cx="12" cy="3.2" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V6l7-3z"/></symbol>
+<symbol id="ic-card" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><line x1="2.5" y1="9.7" x2="21.5" y2="9.7"/></symbol>
+<symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.3" cy="10.3" r="6.3"/><line x1="20" y1="20" x2="15.3" y2="15.3"/></symbol>
+<symbol id="ic-x" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></symbol>
+<symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><line x1="12" y1="7" x2="12" y2="12"/><line x1="12" y1="12" x2="15.5" y2="14"/></symbol>
+<symbol id="ic-zap" viewBox="0 0 24 24"><polygon points="12.5 2 4 14 11 14 10.3 22 20 10 13 10 12.5 2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-trend-up" viewBox="0 0 24 24"><polyline points="3 17 9.5 10.5 13.5 14.5 21 6"/><polyline points="15 6 21 6 21 12"/></symbol>
+<symbol id="ic-trend-down" viewBox="0 0 24 24"><polyline points="3 7 9.5 13.5 13.5 9.5 21 18"/><polyline points="15 18 21 18 21 12"/></symbol>
+<symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 3.5L2.5 19.5a1.6 1.6 0 0 0 1.4 2.4h16.2a1.6 1.6 0 0 0 1.4-2.4L12 3.5z"/><line x1="12" y1="10" x2="12" y2="14.5"/><circle cx="12" cy="17.4" r="0.9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 9"/></symbol>
+<symbol id="ic-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+<symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></symbol>
+<symbol id="ic-file" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></symbol>
+<symbol id="ic-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-briefcase" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="ic-list" viewBox="0 0 24 24"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-store" viewBox="0 0 24 24"><path d="M4 9.5 5 4h14l1 5.5"/><path d="M4 9.5a2.3 2.3 0 0 0 4.6.3 2.3 2.3 0 0 0 4.6 0 2.3 2.3 0 0 0 4.6 0 2.3 2.3 0 0 0 4.6-.3"/><path d="M5.5 10.3V20h13v-9.7"/><path d="M10 20v-5.5h4V20"/></symbol>
+<symbol id="ic-bars" viewBox="0 0 24 24"><line x1="5" y1="19" x2="5" y2="12"/><line x1="12" y1="19" x2="12" y2="7"/><line x1="19" y1="19" x2="19" y2="14"/><line x1="3" y1="19" x2="21" y2="19"/></symbol>
+<symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+</defs>
+</svg>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo-mark" viewBox="0 0 1024 1024">
+        <path class="p" d="M469.73 229.402L678.64 229.422L734.716 229.422C749.899 229.413 766.733 228.622 781.486 231.593C805.218 236.373 827.07 247.89 844.427 264.765C867.155 287.597 879.895 318.514 879.851 350.729C879.638 416.085 829.436 469.197 763.626 471.817C753.288 472.228 742.88 472.029 732.529 472.029L676.035 472.019L469.917 472.011C469.864 531.308 469.146 592.314 469.931 651.536L392.584 651.519C392.757 630.813 392.634 598.264 392.767 576.449L391.155 575.226L391.956 575.011C392.204 553.038 393.069 519.353 392.673 499.375C392.469 490.272 392.965 481.092 392.611 472.014C392.342 463.879 392.594 454.137 392.592 445.898L392.598 395.375L392.741 305.497L363.874 305.46C349.38 305.451 337.662 304.891 323.763 310.109C290.508 322.593 278.856 348.153 274.881 380.992C250.819 381.256 231.956 386.114 209.691 394.033C209.55 390.381 209.476 386.727 209.469 383.072C209.587 340.666 224.54 297.423 255.046 267.261C276.817 245.757 305.447 232.582 335.941 230.033C351.322 228.642 376.559 229.411 392.671 229.439L469.73 229.402Z M469.659 305.486L675.356 305.502L732.327 305.468C753.765 305.457 773.273 302.385 789.689 319.015C798.09 327.67 802.687 339.323 802.456 351.383C802.133 363.489 796.943 374.954 788.061 383.186C781.591 389.312 773.407 393.319 764.601 394.672C756.638 395.903 738.837 395.46 730.149 395.461L669.721 395.465C603.52 395.464 535.899 396.171 469.825 395.384C469.145 365.703 470.234 335.371 469.659 305.486Z"/>
+        <path class="c" d="M469.659 305.486L675.356 305.502L732.327 305.468C753.765 305.457 773.273 302.385 789.689 319.015C798.09 327.67 802.687 339.323 802.456 351.383C802.133 363.489 796.943 374.954 788.061 383.186C781.591 389.312 773.407 393.319 764.601 394.672C756.638 395.903 738.837 395.46 730.149 395.461L669.721 395.465C603.52 395.464 535.899 396.171 469.825 395.384C469.145 365.703 470.234 335.371 469.659 305.486Z"/>
+        <path class="g" d="M392.741 305.497L469.659 305.486C470.234 335.371 469.145 365.703 469.825 395.384L469.917 472.011C469.864 531.308 469.146 592.314 469.931 651.536L392.584 651.519C392.757 630.813 392.634 598.264 392.767 576.449L391.155 575.226L391.956 575.011C392.204 553.038 393.069 519.353 392.673 499.375C392.469 490.272 392.965 481.092 392.611 472.014C392.342 463.879 392.594 454.137 392.592 445.898L392.598 395.375L392.741 305.497Z"/>
+        <path class="p" d="M484.475 499.328C550.913 500.163 619.029 499.433 685.594 499.395L735.327 499.348C744.631 499.34 753.915 499.317 763.219 499.438C793.44 499.832 822.691 513.072 844.055 534.254C866.812 557.081 879.658 587.957 879.807 620.19C879.942 652.277 867.255 683.088 844.568 705.777C827.345 723.041 805.318 734.712 781.361 739.265C763.847 742.428 732.618 741.409 713.803 741.404L608.412 741.414L215.75 741.405L138.347 741.433C162.403 706.872 197.866 681.89 238.508 670.872C264.092 663.885 297.241 665.535 324.291 665.539L404.46 665.556L669.924 665.548L730.939 665.556C742.152 665.556 756.673 666.401 767.396 664.431C788.598 660.538 803.184 641.191 803.169 620.267C803.166 607.954 798.241 596.152 789.489 587.49C774.171 572.237 755 575.075 735.262 575.105L680.853 575.168L484.478 575.258L484.475 499.328Z"/>
+        <path class="p" d="M211.304 409.015C232.805 400.286 251.671 395.947 274.921 395.443C275.432 421.737 287.75 450.332 306.708 468.529C330.947 491.795 359.961 499.873 392.673 499.375C393.069 519.353 392.204 553.038 392.486 574.283L391.155 575.226C297.862 567.564 229.063 499.508 211.304 409.015Z"/>
+        <path class="p" d="M222.942 484.463C224.426 484.875 228.714 492.505 229.891 494.326C238.543 507.72 249.37 519.535 260.536 530.839C231.461 544.427 208.792 569.087 210.796 603.33C212.162 626.665 225.747 640.714 242.421 655.109C222.364 660.064 210.705 664.6 192.426 674.193C183.927 678.963 177.298 683.571 169.31 689.131C161.848 680.254 156.561 672.663 151.419 662.059C136.529 630.944 134.588 595.193 146.023 562.649C160.08 522.518 186.615 501.999 222.942 484.463Z"/>
+        <path class="g" d="M392.679 755.488L469.869 755.501L469.869 786.659C469.873 790.872 470.124 802.381 469.378 806.236C467.175 817.616 463.343 830.237 460.334 841.568L439.651 919.22C436.981 929.4 434.242 939.562 431.434 949.705C428.641 941.153 425.906 929.863 423.514 921.036L407.925 862.833L398.853 828.681C397.037 821.969 394.181 812.544 393.182 805.879C392.338 800.251 392.655 790.5 392.679 784.436L392.679 755.488Z"/>
+        <path class="p" d="M289.398 395.399L392.598 395.375L392.592 445.898C392.594 454.137 392.342 463.879 392.611 472.014L334.739 471.96C304.893 454.914 292.66 428.299 289.398 395.399Z"/>
+        <path class="g" d="M392.658 150.903L469.749 150.928C469.782 176.77 470.164 203.625 469.73 229.402L392.671 229.439C392.529 203.261 392.525 177.081 392.658 150.903Z"/>
+        <path class="p" d="M197.823 415.959C198.771 417.842 201.899 433.458 203.127 437.324C207.024 449.593 211.373 460.276 216.652 472.019L157.25 472.012L137.633 471.996C154.605 447.234 171.779 430.911 197.823 415.959Z"/>
+      </svg>
+      <div>
+        <div class="brand-word">LuxBrain</div>
+        <div class="brand-sub">Uma plataforma Luxtia</div>
+      </div>
+    </div>
+
+    <nav class="navlist">
+      <button class="navitem active" data-screen="dashboard" onclick="goto('dashboard', this)">
+        <svg class="ic"><use href="#ic-grid"/></svg> Dashboard
+      </button>
+      <button class="navitem" data-screen="aistore" onclick="goto('aistore', this)">
+        <svg class="ic"><use href="#ic-store"/></svg> AI Store
+      </button>
+      <button class="navitem" data-screen="financeiro" onclick="goto('financeiro', this)">
+        <svg class="ic"><use href="#ic-bars"/></svg> Financeiro
+      </button>
+      <button class="navitem" data-screen="governanca" onclick="goto('governanca', this)">
+        <svg class="ic"><use href="#ic-shield"/></svg> Governança
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="tag">LUXTIA <b>·</b> Curadoria estratégica de tecnologia</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow" id="crumb">Dashboard</div>
+        <h1 id="pagetitle">Dashboard</h1>
+      </div>
+      <div class="profile">
+        <div style="text-align:right;">
+          <div class="profile-name">Karoline Nascimento</div>
+          <div class="profile-role">Super Admin</div>
+        </div>
+        <div class="avatar-round">KN</div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ============ SCREEN: DASHBOARD ============ -->
+      <section class="screen active" id="screen-dashboard">
+        <div class="grid g-12" style="margin-bottom:20px;">
+          <div class="card welcome-card span-7">
+            <div class="eyebrow" style="color:var(--lav-300);">Boas-vindas</div>
+            <h2>Olá, Karoline!</h2>
+            <p>Bem-vinda ao seu painel. Aqui está uma visão rápida dos seus agentes e do valor que já geraram para a operação.</p>
+            <div class="row-between">
+              <div class="avatar-stack">
+                <div class="mini" style="background:#4A3A66; cursor:pointer;" onclick="openChat('arthur')" title="Conversar com o Assistente de Vendas">AV</div>
+                <div class="mini" style="background:#A594BD; cursor:pointer;" onclick="openChat('ananda')" title="Conversar com o Analista Financeiro">AF</div>
+                <div class="mini" style="background:#C9A24B; color:#2E2340; cursor:pointer;" onclick="openChat('tico')" title="Conversar com o Especialista Operacional">EO</div>
+              </div>
+              <a class="link-more" style="color:var(--gold-soft);" href="javascript:void(0)" onclick="goto('aistore')">Ver todos →</a>
+            </div>
+          </div>
+          <div class="span-5" style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div class="stat-tile"><div class="eyebrow">Impacto estimado</div><div class="val">R$ 128.000</div><div class="delta up"><svg class="ic" style="width:11px;height:11px"><use href="#ic-trend-up"/></svg>18% vs mês anterior</div></div>
+            <div class="stat-tile"><div class="eyebrow">Tempo economizado</div><div class="val">128h</div><div class="delta up"><svg class="ic" style="width:11px;height:11px"><use href="#ic-trend-up"/></svg>1,4pp vs mês anterior</div></div>
+            <div class="stat-tile"><div class="eyebrow">Agentes ativos</div><div class="val">3</div><div style="font-size:11px;color:var(--subtle); margin-top:6px;">de 3 contratados</div></div>
+            <div class="stat-tile"><div class="eyebrow">Ações hoje</div><div class="val">42</div><div class="delta up"><svg class="ic" style="width:11px;height:11px"><use href="#ic-trend-up"/></svg>últimos 7 dias</div></div>
+          </div>
+        </div>
+
+        <div class="grid g-12" style="margin-bottom:20px;">
+          <div class="card span-8">
+            <div class="row-between" style="margin-bottom:6px;">
+              <div><div class="card-title">Performance dos agentes</div><div class="card-sub" style="margin:0;">Total de ações · 348 nos últimos 7 dias</div></div>
+            </div>
+            <div class="barchart">
+              <div class="bg"><div class="bars"><div class="bar" style="height:60px; background:var(--ink-mid);"></div><div class="bar" style="height:44px; background:var(--lav-300);"></div></div><div class="lbl">Seg</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="height:78px; background:var(--ink-mid);"></div><div class="bar" style="height:56px; background:var(--lav-300);"></div></div><div class="lbl">Ter</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="height:84px; background:var(--ink-mid);"></div><div class="bar" style="height:60px; background:var(--lav-300);"></div></div><div class="lbl">Qua</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="height:112px; background:var(--ink-mid);"></div><div class="bar" style="height:80px; background:var(--lav-300);"></div></div><div class="lbl">Qui</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="height:96px; background:var(--ink-mid);"></div><div class="bar" style="height:68px; background:var(--lav-300);"></div></div><div class="lbl">Sex</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="height:50px; background:var(--ink-mid);"></div><div class="bar" style="height:36px; background:var(--lav-300);"></div></div><div class="lbl">Sáb</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="height:30px; background:var(--ink-mid);"></div><div class="bar" style="height:22px; background:var(--lav-300);"></div></div><div class="lbl">Dom</div></div>
+            </div>
+            <div class="chart-legend"><div class="lg"><span class="sw" style="background:var(--ink-mid);"></span>Ações realizadas</div><div class="lg"><span class="sw" style="background:var(--lav-300);"></span>Ações geradas</div></div>
+          </div>
+          <div class="card span-4">
+            <div class="row-between"><div class="card-title">Atividades recentes</div><a class="link-more" href="javascript:void(0)" onclick="toggleMore(this,'activity-list','<div class=&quot;activity-item js-extra&quot;><div class=&quot;act-dot&quot;><svg class=&quot;ic&quot; style=&quot;width:13px;height:13px&quot;><use href=&quot;#ic-check&quot;/></svg></div><div><div class=&quot;act-text&quot;>Especialista Operacional automatizou aprovação do processo #218</div><div class=&quot;act-time&quot;>2h</div></div></div><div class=&quot;activity-item js-extra&quot;><div class=&quot;act-dot&quot;><svg class=&quot;ic&quot; style=&quot;width:13px;height:13px&quot;><use href=&quot;#ic-file&quot;/></svg></div><div><div class=&quot;act-text&quot;>Analista Financeiro sinalizou 3 divergências acima de R$500</div><div class=&quot;act-time&quot;>3h</div></div></div>')">Ver mais</a></div>
+            <div style="margin-top:10px;" id="activity-list">
+              <div class="activity-item"><div class="act-dot"><svg class="ic" style="width:13px;height:13px"><use href="#ic-file"/></svg></div><div><div class="act-text">Assistente de Vendas gerou proposta para Cliente X</div><div class="act-time">12 min</div></div></div>
+              <div class="activity-item"><div class="act-dot"><svg class="ic" style="width:13px;height:13px"><use href="#ic-file"/></svg></div><div><div class="act-text">Assistente de Vendas gerou resumo do cliente</div><div class="act-time">20 min</div></div></div>
+              <div class="activity-item"><div class="act-dot"><svg class="ic" style="width:13px;height:13px"><use href="#ic-check"/></svg></div><div><div class="act-text">Consultor Financeiro realizou análise de risco</div><div class="act-time">35 min</div></div></div>
+              <div class="activity-item"><div class="act-dot"><svg class="ic" style="width:13px;height:13px"><use href="#ic-zap"/></svg></div><div><div class="act-text">Oportunidade priorizada automaticamente</div><div class="act-time">1h</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-12" style="margin-bottom:20px;">
+          <div class="card span-4">
+            <div class="card-title">Agentes mais utilizados</div>
+            <div class="donut-wrap" style="margin-top:14px;">
+              <div class="donut" style="background:conic-gradient(var(--ink-mid) 0% 80%, var(--lav-300) 80% 90%, var(--gold) 90% 100%);"></div>
+              <div class="legend">
+                <div class="lg"><span class="sw" style="background:var(--ink-mid);"></span>Assistente de Vendas <b>80%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--lav-300);"></span>Consultor Financeiro <b>10%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--gold);"></span>Ag. de Operações <b>10%</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="card span-4">
+            <div class="card-title">Categorias mais utilizadas</div>
+            <div class="donut-wrap" style="margin-top:14px;">
+              <div class="donut" style="background:conic-gradient(var(--ink) 0% 70%, var(--lav-300) 70% 85%, var(--gold) 85% 95%, var(--lav-100) 95% 100%);"></div>
+              <div class="legend">
+                <div class="lg"><span class="sw" style="background:var(--ink);"></span>Categoria 1 <b>70%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--lav-300);"></span>Categoria 2 <b>15%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--gold);"></span>Categoria 3 <b>10%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--lav-100);"></span>Outros <b>5%</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="card span-4">
+            <div class="row-between"><div class="card-title">Pontos de atenção</div><a class="link-more" href="javascript:void(0)" onclick="toggleMore(this,'attn-list','<div class=&quot;attn-item js-extra&quot;><svg class=&quot;ic&quot;><use href=&quot;#ic-alert&quot;/></svg>Agente confundiu unidade de medida em um relatório.</div><div class=&quot;attn-item js-extra&quot;><svg class=&quot;ic&quot;><use href=&quot;#ic-alert&quot;/></svg>Tempo de resposta acima da meta em 2 conversas.</div>')">Ver mais</a></div>
+            <div style="margin-top:8px;" id="attn-list">
+              <div class="attn-item"><svg class="ic"><use href="#ic-alert"/></svg>Respostas inconsistentes fora do contexto da conversa.</div>
+              <div class="attn-item"><svg class="ic"><use href="#ic-alert"/></svg>O agente enviou mensagens repetidas para o mesmo cliente.</div>
+              <div class="attn-item"><svg class="ic"><use href="#ic-alert"/></svg>Uso de linguagem excessivamente informal em atendimentos.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title">Telemetria dos agentes — últimos 7 dias</div>
+          <div style="margin-top:8px;">
+            <div class="telem-row"><div class="telem-label">SLA de resposta</div><div class="telem-bar"><span style="width:91%;"></span></div><div class="telem-val">91%</div></div>
+            <div class="telem-row"><div class="telem-label">Taxa de erro</div><div class="telem-bar"><span style="width:2.4%; background:var(--rust);"></span></div><div class="telem-val">2,4%</div></div>
+            <div class="telem-row"><div class="telem-label">Forecast accuracy</div><div class="telem-bar"><span style="width:87%;"></span></div><div class="telem-val">87%</div></div>
+            <div class="telem-row"><div class="telem-label">Lead time médio</div><div class="telem-bar"><span style="width:46%; background:var(--gold);"></span></div><div class="telem-val">2,3d</div></div>
+            <div class="telem-row"><div class="telem-label">Capacidade utilizada</div><div class="telem-bar"><span style="width:73%;"></span></div><div class="telem-val">73%</div></div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-tile"><div class="eyebrow">Receita influenciada</div><div class="val">R$ 312k</div><div class="delta up"><svg class="ic" style="width:10px;height:10px"><use href="#ic-trend-up"/></svg>16% vs mês ant.</div></div>
+          <div class="kpi-tile"><div class="eyebrow">Taxa de conversão</div><div class="val">34,2%</div><div class="delta up"><svg class="ic" style="width:10px;height:10px"><use href="#ic-trend-up"/></svg>1,4pp vs mês ant.</div></div>
+          <div class="kpi-tile"><div class="eyebrow">Ticket médio</div><div class="val">R$ 7.430</div><div class="delta up"><svg class="ic" style="width:10px;height:10px"><use href="#ic-trend-up"/></svg>5 pts vs mês ant.</div></div>
+          <div class="kpi-tile"><div class="eyebrow">NPS</div><div class="val">72</div></div>
+          <div class="kpi-tile"><div class="eyebrow">Churn</div><div class="val">3,1%</div><div class="delta up"><svg class="ic" style="width:10px;height:10px"><use href="#ic-trend-down"/></svg>0,6pp · meta +1%</div></div>
+          <div class="kpi-tile"><div class="eyebrow">CAC</div><div class="val">R$ 890</div><div class="delta up"><svg class="ic" style="width:10px;height:10px"><use href="#ic-trend-down"/></svg>12% eficiência</div></div>
+          <div class="kpi-tile"><div class="eyebrow">ROI dos agentes</div><div class="val">4,7×</div><div class="delta up"><svg class="ic" style="width:10px;height:10px"><use href="#ic-trend-up"/></svg>11% retenção</div></div>
+          <div class="kpi-tile"><div class="eyebrow">LTV médio</div><div class="val">R$ 42k</div></div>
+        </div>
+      </section>
+
+      <!-- ============ SCREEN: AI STORE ============ -->
+      <section class="screen" id="screen-aistore">
+        <p class="store-intro" style="font-size:13px; color:var(--muted); margin-top:-8px;">Três níveis por área de negócio: Assistente · Analista · Especialista. Contrate agentes prontos, sem depender de projeto de TI.</p>
+
+        <div class="row-between" style="margin-top:10px; flex-wrap:wrap; gap:12px;">
+          <div class="search-row" style="margin-bottom:0; max-width:340px;"><svg class="ic" style="width:15px;height:15px;"><use href="#ic-search"/></svg><input id="store-search" oninput="applyStoreFilter()" placeholder="Buscar agente por nome ou função..."></div>
+          <div class="filter-row" style="margin:0;">
+            <button class="filter-pill active" data-cat="todos" onclick="setStoreCategory(this)">Todos</button>
+            <button class="filter-pill" data-cat="vendas" onclick="setStoreCategory(this)">Vendas</button>
+            <button class="filter-pill" data-cat="financeiro" onclick="setStoreCategory(this)">Financeiro</button>
+            <button class="filter-pill" data-cat="operacoes" onclick="setStoreCategory(this)">Operações</button>
+          </div>
+        </div>
+
+        <div class="section-head"><h3>Seus agentes</h3><span id="hired-count">3 contratados</span></div>
+        <div class="grid g-12" id="store-hired">
+          <div class="agent-card span-4" data-cat="vendas">
+            <div class="agent-top">
+              <div class="agent-avatar" style="background:#4A3A66;">AV</div>
+              <div><div class="agent-name">Assistente de Vendas</div><div class="agent-role"><span class="tier-badge assistente" style="margin-right:6px;">Assistente</span>Vendas &amp; CRM</div></div>
+              <span class="badge badge-sage" style="margin-left:auto;">Ativo</span>
+            </div>
+            <div class="agent-desc">Auxilia e agiliza o comercial com propostas, follow-ups e insights de vendas.</div>
+            <button class="btn btn-primary btn-block" onclick="openChat('arthur')">Abrir conversa</button>
+          </div>
+          <div class="agent-card span-4" data-cat="financeiro">
+            <div class="agent-top">
+              <div class="agent-avatar" style="background:#A594BD; color:#2E2340;">AF</div>
+              <div><div class="agent-name">Analista Financeiro</div><div class="agent-role"><span class="tier-badge analista" style="margin-right:6px;">Analista</span>Atendimento &amp; Financeiro</div></div>
+              <span class="badge badge-sage" style="margin-left:auto;">Ativo</span>
+            </div>
+            <div class="agent-desc">Gera análises financeiras, recomendações e apoio à tomada de decisão.</div>
+            <button class="btn btn-primary btn-block" onclick="openChat('ananda')">Abrir conversa</button>
+          </div>
+          <div class="agent-card span-4" data-cat="operacoes">
+            <div class="agent-top">
+              <div class="agent-avatar" style="background:#C9A24B; color:#2E2340;">EO</div>
+              <div><div class="agent-name">Especialista Operacional</div><div class="agent-role"><span class="tier-badge" style="margin-right:6px; background:var(--sage-soft); color:var(--sage);">Especialista</span>Operacional</div></div>
+              <span class="badge badge-gold" style="margin-left:auto;">Trial</span>
+            </div>
+            <div class="agent-desc">Otimiza processos internos, fluxos operacionais e tarefas recorrentes.</div>
+            <button class="btn btn-primary btn-block" onclick="openChat('tico')">Abrir conversa</button>
+          </div>
+        </div>
+        <p id="store-hired-empty" style="display:none; font-size:12.5px; color:var(--subtle);">Nenhum dos seus agentes bate com essa busca.</p>
+
+        <div class="section-head"><h3>Explorar mais agentes</h3><span>a Store cresce continuamente — novos agentes entram a cada mês</span></div>
+        <div class="grid g-12" id="store-catalog">
+          <div class="store-card span-3" data-cat="financeiro">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--teal);">PR</div><span class="tier-badge assistente">Assistente</span></div>
+            <div><div class="sc-name">Assistente de Pricing</div></div>
+            <div class="sc-desc">Protege a margem: acha item no prejuízo e recomenda preço.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 890<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="financeiro">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--ink-mid);">CF</div><span class="tier-badge assistente">Assistente</span></div>
+            <div><div class="sc-name">Assistente de Conciliação Financeira</div></div>
+            <div class="sc-desc">Recebíveis, aging e inadimplência para priorizar cobrança.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 890<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="operacoes">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--sage);">OP</div><span class="tier-badge analista">Analista</span></div>
+            <div><div class="sc-name">Analista de Operações</div></div>
+            <div class="sc-desc">Vendas, volume e faturamento por loja, fornecedor e produto.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 1.150<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="operacoes">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--sage);">SU</div><span class="tier-badge analista">Analista</span></div>
+            <div><div class="sc-name">Analista de Suprimentos</div></div>
+            <div class="sc-desc">Gastos por fornecedor e categoria; apoia a negociação.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 1.150<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="operacoes">
+            <div class="sc-top"><div class="agent-avatar" style="background:#4F7A63;">OV</div><span class="tier-badge assistente">Assistente</span></div>
+            <div><div class="sc-name">Assistente de Operações de Varejo</div></div>
+            <div class="sc-desc">Copiloto da rede: lojas, giro de produtos e fornecedores.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 890<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="operacoes">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--teal);">SP</div><span class="tier-badge assistente">Assistente</span></div>
+            <div><div class="sc-name">Assistente de Suprimentos</div></div>
+            <div class="sc-desc">Responde em linguagem natural sobre compras e despesas.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 890<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="vendas">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--rust);">VE</div><span class="tier-badge assistente">Assistente</span></div>
+            <div><div class="sc-name">Assistente Virtual de Vendas</div></div>
+            <div class="sc-desc">Vendedor digital: recomenda produtos e qualifica leads.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 890<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+          <div class="store-card span-3" data-cat="financeiro">
+            <div class="sc-top"><div class="agent-avatar" style="background:var(--wine);">AF</div><span class="tier-badge assistente">Assistente</span></div>
+            <div><div class="sc-name">Assistente de Auditoria Fiscal</div></div>
+            <div class="sc-desc">Confere nota fiscal × pagamento e aponta divergências.</div>
+            <div class="sc-foot"><div class="sc-price">R$ 890<small>/mês</small></div><button class="btn btn-gold btn-sm" onclick="contratarAgente(this)">Contratar</button></div>
+          </div>
+        </div>
+        <p id="store-catalog-empty" style="display:none; font-size:12.5px; color:var(--subtle);">Nenhum agente encontrado. Tente outro termo ou categoria.</p>
+      </section>
+
+      <!-- ============ SCREEN: CHAT ============ -->
+      <section class="screen" id="screen-chat">
+        <div class="chat-shell card">
+          <div class="chat-header">
+            <div class="chat-who">
+              <div class="agent-avatar" id="chat-avatar">AR</div>
+              <div>
+                <div class="serif" style="font-size:16px; font-weight:600;" id="chat-name">Assistente de Vendas</div>
+                <div style="font-size:11.5px; color:var(--subtle);"><span class="online-dot"></span>Online</div>
+              </div>
+            </div>
+            <div class="stat-chip-row" id="chat-stats" style="width:56%;"></div>
+          </div>
+
+          <div class="chat-scroll" id="chat-scroll">
+
+            <div class="msg">
+              <div class="bubble-avatar" id="chat-avatar-2" style="background:#4A3A66;">AR</div>
+              <div class="bubble" style="max-width:560px;">
+                <div class="insight-card">
+                  <div class="insight-title"><svg class="ic"><use href="#ic-briefcase"/></svg>Parecer executivo — gerado por <span id="chat-name-2">Assistente de Vendas</span></div>
+                  <div id="chat-parecer" style="font-size:12.5px; color:var(--muted); line-height:1.6;"></div>
+                </div>
+                <div class="insight-card" style="margin-bottom:0;">
+                  <div class="insight-title"><svg class="ic"><use href="#ic-list"/></svg>Telemetria individual</div>
+                  <div class="mini-telem" id="chat-telem"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="msg">
+              <div class="bubble-avatar" id="chat-avatar-3" style="background:#4A3A66;">AR</div>
+              <div class="bubble">
+                <div id="chat-welcome">Oi, Karoline! Como posso te ajudar hoje?</div>
+                <div class="quick-row" id="chat-quick-1"></div>
+              </div>
+            </div>
+
+            <div id="chat-dynamic"></div>
+
+          </div>
+
+          <div class="chat-input-row">
+            <input class="chat-input" id="chat-input" type="text" placeholder="Digite sua mensagem..." onkeydown="if(event.key==='Enter')sendMessage()">
+            <button class="send-btn" id="chat-send" onclick="sendMessage()"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="3 11 21 3 13 21 10.5 13.5 3 11"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCREEN: FINANCEIRO ============ -->
+      <section class="screen" id="screen-financeiro">
+        <div class="plan-hero">
+          <div class="stat-tile"><div class="eyebrow">Mensalidade atual</div><div class="val">R$ 3.030</div></div>
+          <div class="stat-tile"><div class="eyebrow">Agentes ativos</div><div class="val">3</div></div>
+          <div class="stat-tile"><div class="eyebrow">Próxima cobrança</div><div class="val" style="font-size:19px;">01/05/2026</div></div>
+        </div>
+
+        <div class="grid g-12" style="margin-bottom:22px;">
+          <div class="card span-7">
+            <div class="card-title">Agentes contratados</div>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+              <div class="hired-agent"><div class="agent-avatar" style="background:#4A3A66;">AV</div><div><div class="hname">Assistente de Vendas</div><div class="hrole">Vendas &amp; CRM</div></div><div class="hprice"><b>R$ 1.200</b><div>/mês</div></div><span class="badge badge-sage" style="margin-left:10px;">Ativo</span></div>
+              <div class="hired-agent"><div class="agent-avatar" style="background:#A594BD; color:#2E2340;">AF</div><div><div class="hname">Analista Financeiro</div><div class="hrole">Atendimento</div></div><div class="hprice"><b>R$ 980</b><div>/mês</div></div><span class="badge badge-sage" style="margin-left:10px;">Ativo</span></div>
+              <div class="hired-agent"><div class="agent-avatar" style="background:#C9A24B; color:#2E2340;">EO</div><div><div class="hname">Especialista Operacional</div><div class="hrole">Financeiro</div></div><div class="hprice"><b>R$ 850</b><div>/mês</div></div><span class="badge badge-gold" style="margin-left:10px;">Trial</span></div>
+            </div>
+            <div class="row-between" style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px;"><b style="font-size:13px;">Total mensal</b><b class="serif" style="font-size:16px;">R$ 3.030</b></div>
+            <a class="link-more" href="javascript:void(0)" onclick="goto('aistore')" style="display:inline-block; margin-top:14px;">+ Contratar novos agentes na AI Store →</a>
+          </div>
+          <div class="card span-5">
+            <div class="row-between"><div class="card-title">Histórico de faturas</div><button class="btn btn-ghost btn-sm" onclick="toast('Relatório financeiro exportado (CSV)','ic-check')"><svg class="ic"><use href="#ic-file"/></svg>Exportar</button></div>
+            <div class="filter-row" style="margin:0 0 10px;">
+              <button class="filter-pill active" data-status="todas" onclick="setInvoicePill(this)">Todas</button>
+              <button class="filter-pill" data-status="pago" onclick="setInvoicePill(this)">Pagas</button>
+              <button class="filter-pill" data-status="pendente" onclick="setInvoicePill(this)">Pendentes</button>
+            </div>
+            <div id="invoice-list">
+              <div class="invoice-row" data-status="pendente"><div>Abril 2026<div class="im">Assistente de Vendas + Analista Financeiro + Especialista Operacional</div></div><div style="display:flex; align-items:center; gap:10px;"><div style="text-align:right;"><b>R$ 3.030</b><div class="im"><span class="badge badge-rust">Pendente</span></div></div><button class="btn btn-gold btn-sm" onclick="pagarFatura(this)">Pagar agora</button></div></div>
+              <div class="invoice-row" data-status="pago"><div>Março 2026<div class="im">Assistente de Vendas + Analista Financeiro</div></div><div style="display:flex; align-items:center; gap:10px;"><div style="text-align:right;"><b>R$ 2.180</b><div class="im"><span class="badge badge-sage">Pago</span></div></div><button class="btn btn-ghost btn-sm" onclick="toast('Fatura de Março baixada (PDF)','ic-file')" title="Baixar PDF"><svg class="ic" style="width:14px;height:14px;"><use href="#ic-file"/></svg></button></div></div>
+              <div class="invoice-row" data-status="pago"><div>Fevereiro 2026<div class="im">Assistente de Vendas + Analista Financeiro</div></div><div style="display:flex; align-items:center; gap:10px;"><div style="text-align:right;"><b>R$ 2.180</b><div class="im"><span class="badge badge-sage">Pago</span></div></div><button class="btn btn-ghost btn-sm" onclick="toast('Fatura de Fevereiro baixada (PDF)','ic-file')" title="Baixar PDF"><svg class="ic" style="width:14px;height:14px;"><use href="#ic-file"/></svg></button></div></div>
+              <div class="invoice-row" data-status="pago"><div>Janeiro 2026<div class="im">Assistente de Vendas</div></div><div style="display:flex; align-items:center; gap:10px;"><div style="text-align:right;"><b>R$ 1.200</b><div class="im"><span class="badge badge-sage">Pago</span></div></div><button class="btn btn-ghost btn-sm" onclick="toast('Fatura de Janeiro baixada (PDF)','ic-file')" title="Baixar PDF"><svg class="ic" style="width:14px;height:14px;"><use href="#ic-file"/></svg></button></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-12" style="margin-bottom:22px;">
+          <div class="card span-7">
+            <div class="card-title">Gasto mensal — últimos 6 meses</div>
+            <div class="card-sub">Evolução da mensalidade conforme novos agentes foram contratados.</div>
+            <div class="barchart" style="height:130px;">
+              <div class="bg"><div class="bars"><div class="bar" style="width:30px; height:48px; background:var(--lav-300);"></div></div><div class="lbl">Nov</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="width:30px; height:48px; background:var(--lav-300);"></div></div><div class="lbl">Dez</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="width:30px; height:48px; background:var(--lav-300);"></div></div><div class="lbl">Jan</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="width:30px; height:87px; background:var(--ink-mid);"></div></div><div class="lbl">Fev</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="width:30px; height:87px; background:var(--ink-mid);"></div></div><div class="lbl">Mar</div></div>
+              <div class="bg"><div class="bars"><div class="bar" style="width:30px; height:121px; background:var(--gold);"></div></div><div class="lbl">Abr</div></div>
+            </div>
+            <div class="chart-legend"><div class="lg"><span class="sw" style="background:var(--lav-300);"></span>1 agente</div><div class="lg"><span class="sw" style="background:var(--ink-mid);"></span>2 agentes</div><div class="lg"><span class="sw" style="background:var(--gold);"></span>3 agentes</div></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-title">Distribuição de custo por área</div>
+            <div class="donut-wrap" style="margin-top:14px;">
+              <div class="donut" style="background:conic-gradient(var(--ink-mid) 0% 40%, var(--lav-300) 40% 72%, var(--gold) 72% 100%);"></div>
+              <div class="legend">
+                <div class="lg"><span class="sw" style="background:var(--ink-mid);"></span>Vendas (Assistente) <b>40%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--lav-300);"></span>Financeiro (Analista) <b>32%</b></div>
+                <div class="lg"><span class="sw" style="background:var(--gold);"></span>Operacional (Especialista) <b>28%</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:22px;">
+          <div class="card-title">Custo por agente — projeção do mês</div>
+          <div class="card-sub">Consumo estimado com base no uso dos últimos 7 dias, para apoiar o planejamento orçamentário.</div>
+          <table>
+            <thead><tr><th>Agente</th><th>Plano</th><th>Uso no mês</th><th>Projeção</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-user"><div class="agent-avatar" style="width:26px;height:26px;font-size:10px;background:#4A3A66;">AV</div><b>Assistente de Vendas</b></td><td class="cell-sub">R$ 1.200/mês</td><td class="cell-sub">348 ações</td><td><b>Dentro do previsto</b></td></tr>
+              <tr><td class="cell-user"><div class="agent-avatar" style="width:26px;height:26px;font-size:10px;background:#A594BD;color:#2E2340;">AF</div><b>Analista Financeiro</b></td><td class="cell-sub">R$ 980/mês</td><td class="cell-sub">1.204 ações</td><td><b>Dentro do previsto</b></td></tr>
+              <tr><td class="cell-user"><div class="agent-avatar" style="width:26px;height:26px;font-size:10px;background:#C9A24B;color:#2E2340;">EO</div><b>Especialista Operacional</b></td><td class="cell-sub">R$ 850/mês (trial)</td><td class="cell-sub">512 ações</td><td><b style="color:var(--gold);">Trial termina em 6 dias</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid g-12">
+          <div class="card span-6">
+            <div class="card-title">Forma de pagamento</div>
+            <div id="payment-display" style="display:flex; align-items:center; gap:12px; margin-top:12px;">
+              <div style="width:42px;height:42px;border-radius:10px;background:var(--lav-50); display:flex; align-items:center; justify-content:center;"><svg class="ic" style="color:var(--ink-mid);"><use href="#ic-card"/></svg></div>
+              <div style="flex:1;"><b style="font-size:13px;">Visa terminando em 4471</b><div class="cell-sub">Cobrança automática todo dia 1º</div></div>
+              <button class="btn btn-ghost btn-sm" onclick="editPayment()">Alterar</button>
+            </div>
+            <div id="payment-edit" style="display:none; margin-top:12px;">
+              <div class="field"><label>Número do cartão</label><input type="text" id="payment-input" placeholder="0000 0000 0000 0000"></div>
+              <div style="display:flex; gap:8px;"><button class="btn btn-primary btn-sm" onclick="savePayment()">Salvar</button><button class="btn btn-ghost btn-sm" onclick="cancelPayment()">Cancelar</button></div>
+            </div>
+          </div>
+          <div class="card span-6">
+            <div class="card-title">Alerta de orçamento</div>
+            <p class="card-sub" style="margin-bottom:12px;">Receba um aviso quando o gasto mensal passar do limite definido.</p>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+              <div class="field" style="flex:1; margin-bottom:0;"><label>Limite mensal (R$)</label><input type="number" id="budget-input" placeholder="Ex: 4000"></div>
+              <button class="btn btn-primary btn-sm" onclick="saveBudget()">Salvar</button>
+            </div>
+            <p id="budget-status" style="font-size:12px; color:var(--subtle); margin-top:10px;">Nenhum limite definido ainda.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCREEN: GOVERNANÇA ============ -->
+      <section class="screen" id="screen-governanca">
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-gov="usuarios" onclick="showGov('usuarios', this)">Usuários</button>
+          <button class="tab-btn" data-gov="perfis" onclick="showGov('perfis', this)">Perfis &amp; Permissões</button>
+          <button class="tab-btn" data-gov="auditoria" onclick="showGov('auditoria', this)">Auditoria</button>
+        </div>
+
+        <div id="gov-usuarios">
+          <div class="admin-stat-row">
+            <div class="stat-tile"><div class="eyebrow">Usuários ativos</div><div class="val" id="stat-usuarios-ativos">1</div></div>
+            <div class="stat-tile"><div class="eyebrow">Superadmin</div><div class="val" id="stat-superadmin">1</div></div>
+            <div class="stat-tile"><div class="eyebrow">Gestor</div><div class="val" id="stat-gestor">0</div></div>
+            <div class="stat-tile"><div class="eyebrow">Operacional</div><div class="val" id="stat-operacional">0</div></div>
+          </div>
+
+          <div class="row-between" style="margin-bottom:14px;">
+            <div class="search-row"><svg class="ic" style="width:15px;height:15px;"><use href="#ic-search"/></svg><input placeholder="Buscar usuário..."></div>
+            <button class="btn btn-primary" onclick="openModal('new')"><svg class="ic" style="stroke:#fff;"><use href="#ic-plus"/></svg>Novo usuário</button>
+          </div>
+
+          <div class="card">
+            <table>
+              <thead><tr><th>Usuário</th><th>E-mail</th><th>Perfil</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="cell-user"><div class="avatar-round">KN</div><div><b>Karoline do Nascimento</b></div></td>
+                  <td class="cell-sub">karoline.nascimento@ticway.com.br</td>
+                  <td>Super admin</td>
+                  <td><span class="badge badge-sage">Ativo</span></td>
+                  <td><button class="btn btn-ghost btn-sm" onclick="openModal('edit')">Editar</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="gov-perfis" style="display:none;">
+          <p style="font-size:13px; color:var(--muted); max-width:600px; margin-top:-4px;">Cada perfil define o que o usuário pode ver e fazer na plataforma. Ajuste as permissões por área.</p>
+          <div class="card" style="margin-top:16px;">
+            <table>
+              <thead><tr><th>Área</th><th style="text-align:center;">Super admin</th><th style="text-align:center;">Gestor</th><th style="text-align:center;">Operacional</th></tr></thead>
+              <tbody>
+                <tr><td><b>Dashboard</b></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td></tr>
+                <tr><td><b>AI Store — usar agentes</b></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td></tr>
+                <tr><td><b>AI Store — contratar agentes</b></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="off" onclick="togglePermission(this)"><svg class="ic" style="color:var(--rust);"><use href="#ic-x"/></svg></span></td></tr>
+                <tr><td><b>Financeiro</b></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="off" onclick="togglePermission(this)"><svg class="ic" style="color:var(--rust);"><use href="#ic-x"/></svg></span></td></tr>
+                <tr><td><b>Governança — usuários</b></td><td style="text-align:center;"><span class="perm-icon" data-state="on" onclick="togglePermission(this)"><svg class="ic" style="color:var(--sage);"><use href="#ic-check"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="off" onclick="togglePermission(this)"><svg class="ic" style="color:var(--rust);"><use href="#ic-x"/></svg></span></td><td style="text-align:center;"><span class="perm-icon" data-state="off" onclick="togglePermission(this)"><svg class="ic" style="color:var(--rust);"><use href="#ic-x"/></svg></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="gov-auditoria" style="display:none;">
+          <p style="font-size:13px; color:var(--muted); max-width:600px; margin-top:-4px;">Rastreabilidade de cada decisão da IA e de cada alteração feita na plataforma.</p>
+
+          <div class="admin-stat-row" style="margin-top:16px;">
+            <div class="stat-tile"><div class="eyebrow">Eventos (7 dias)</div><div class="val">128</div></div>
+            <div class="stat-tile"><div class="eyebrow">Ações de agentes</div><div class="val">94</div></div>
+            <div class="stat-tile"><div class="eyebrow">Ações humanas</div><div class="val">34</div></div>
+            <div class="stat-tile"><div class="eyebrow">Alertas de segurança</div><div class="val" style="color:var(--sage);">0</div></div>
+          </div>
+
+          <div class="row-between" style="margin-bottom:14px; gap:14px; flex-wrap:wrap;">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <div class="search-row" style="margin-bottom:0;"><svg class="ic" style="width:15px;height:15px;"><use href="#ic-search"/></svg><input id="audit-search" oninput="applyAuditFilter()" placeholder="Buscar por pessoa, agente ou ação..."></div>
+              <div class="filter-row" style="margin:0;">
+                <button class="filter-pill active" data-actor="todos" onclick="setAuditPill(this)">Todos</button>
+                <button class="filter-pill" data-actor="user" onclick="setAuditPill(this)">Usuários</button>
+                <button class="filter-pill" data-actor="agent" onclick="setAuditPill(this)">Agentes</button>
+                <button class="filter-pill" data-actor="system" onclick="setAuditPill(this)">Sistema</button>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="toast('Relatório de auditoria exportado (CSV)','ic-check')"><svg class="ic"><use href="#ic-file"/></svg>Exportar</button>
+          </div>
+
+          <div class="card">
+            <table id="audit-table">
+              <thead><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Origem</th></tr></thead>
+              <tbody>
+                <tr class="audit-row" data-actor="user" onclick="toggleAuditDetail(this)"><td class="cell-sub">04/08 · 09:12</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px;">KN</div><b>Karoline Nascimento</b></td><td>Atualizou o perfil de usuário</td><td class="cell-sub">Painel Web</td></tr>
+                <tr class="audit-detail"><td colspan="4">IP 187.34.12.90 · Sessão 8f2a91 · Chrome / macOS · Campo alterado: <b>telefone de contato</b></td></tr>
+
+                <tr class="audit-row" data-actor="system" onclick="toggleAuditDetail(this)"><td class="cell-sub">04/08 · 08:05</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px; background:var(--lav-300); color:var(--ink-deep);">SY</div><b>Sistema</b></td><td>Sincronizou dados do CRM (Salesforce)</td><td class="cell-sub">Integração</td></tr>
+                <tr class="audit-detail"><td colspan="4">Job sys-20260804-08 · 1.204 registros atualizados · Duração 38s · Status <span style="color:var(--sage); font-weight:700;">concluído</span></td></tr>
+
+                <tr class="audit-row" data-actor="agent" onclick="toggleAuditDetail(this)"><td class="cell-sub">03/08 · 18:47</td><td class="cell-user"><div class="agent-avatar" style="width:24px;height:24px;font-size:9.5px;background:#4A3A66;">AV</div><b>Assistente de Vendas</b></td><td>Gerou proposta para Empresa ABC Ltda</td><td class="cell-sub">AI Store</td></tr>
+                <tr class="audit-detail"><td colspan="4">Modelo luxbrain-vendas-v2 · Confiança 92% · Tempo de execução 1,4s · Contexto: histórico de negociação (12 interações)</td></tr>
+
+                <tr class="audit-row" data-actor="user" onclick="toggleAuditDetail(this)"><td class="cell-sub">03/08 · 16:20</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px;">RS</div><b>Rafael Souza</b></td><td>Alterou permissão de Financeiro para Gestor</td><td class="cell-sub">Governança</td></tr>
+                <tr class="audit-detail"><td colspan="4">IP 201.6.88.14 · Sessão 3bd410 · Aprovado por: Karoline Nascimento</td></tr>
+
+                <tr class="audit-row" data-actor="agent" onclick="toggleAuditDetail(this)"><td class="cell-sub">03/08 · 14:02</td><td class="cell-user"><div class="agent-avatar" style="width:24px;height:24px;font-size:9.5px;background:#C9A24B;color:#2E2340;">EO</div><b>Especialista Operacional</b></td><td>Automatizou aprovação de processo #218</td><td class="cell-sub">API</td></tr>
+                <tr class="audit-detail"><td colspan="4">Regra: aprovação automática até R$ 5.000 · Tempo de execução 0,8s · Sem exceções</td></tr>
+
+                <tr class="audit-row" data-actor="user" onclick="toggleAuditDetail(this)"><td class="cell-sub">02/08 · 11:35</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px;">KN</div><b>Karoline Nascimento</b></td><td>Contratou o Especialista Operacional (trial)</td><td class="cell-sub">AI Store</td></tr>
+                <tr class="audit-detail"><td colspan="4">Plano: Trial 14 dias · IP 187.34.12.90 · Sessão 8f2a91</td></tr>
+
+                <tr class="audit-row" data-actor="agent" onclick="toggleAuditDetail(this)"><td class="cell-sub">01/08 · 08:50</td><td class="cell-user"><div class="agent-avatar" style="width:24px;height:24px;font-size:9.5px;background:#A594BD;color:#2E2340;">AF</div><b>Analista Financeiro</b></td><td>Sinalizou 18 divergências fiscais</td><td class="cell-sub">Financeiro</td></tr>
+                <tr class="audit-detail"><td colspan="4">Modelo luxbrain-financeiro-v1 · 1.204 notas analisadas · 3 acima de R$500 marcadas para validação humana</td></tr>
+
+                <tr class="audit-row" data-actor="system" onclick="toggleAuditDetail(this)"><td class="cell-sub">01/08 · 07:00</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px; background:var(--lav-300); color:var(--ink-deep);">SY</div><b>Sistema</b></td><td>Rotina de backup diário concluída</td><td class="cell-sub">Sistema</td></tr>
+                <tr class="audit-detail"><td colspan="4">Job sys-20260801-01 · Duração 42s · Armazenamento: cofre criptografado (região BR)</td></tr>
+
+                <tr class="audit-row audit-more" data-actor="user" style="display:none;" onclick="toggleAuditDetail(this)"><td class="cell-sub">31/07 · 19:10</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px;">KN</div><b>Karoline Nascimento</b></td><td>Criou usuário Rafael Souza</td><td class="cell-sub">Governança</td></tr>
+                <tr class="audit-detail audit-more" style="display:none;"><td colspan="4">Perfil atribuído: Gestor · IP 187.34.12.90</td></tr>
+
+                <tr class="audit-row audit-more" data-actor="agent" style="display:none;" onclick="toggleAuditDetail(this)"><td class="cell-sub">30/07 · 09:40</td><td class="cell-user"><div class="agent-avatar" style="width:24px;height:24px;font-size:9.5px;background:#4A3A66;">AV</div><b>Assistente de Vendas</b></td><td>Atualizou pipeline de vendas</td><td class="cell-sub">AI Store</td></tr>
+                <tr class="audit-detail audit-more" style="display:none;"><td colspan="4">14 oportunidades reclassificadas · Tempo de execução 2,1s</td></tr>
+
+                <tr class="audit-row audit-more" data-actor="system" style="display:none;" onclick="toggleAuditDetail(this)"><td class="cell-sub">29/07 · 15:22</td><td class="cell-user"><div class="avatar-round" style="width:24px;height:24px;font-size:9.5px; background:var(--lav-300); color:var(--ink-deep);">SY</div><b>Sistema</b></td><td>Rotação de chave de API</td><td class="cell-sub">Segurança</td></tr>
+                <tr class="audit-detail audit-more" style="display:none;"><td colspan="4">Chave anterior revogada automaticamente · Sem impacto em integrações ativas</td></tr>
+              </tbody>
+            </table>
+            <div style="text-align:center; padding-top:16px;">
+              <button class="btn btn-ghost btn-sm" id="audit-more-btn" onclick="loadMoreAudit(this)">Carregar mais</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="serif" id="modal-title">Novo usuário</h3>
+      <button class="modal-close" onclick="closeModal()"><svg class="ic" style="width:14px;height:14px;"><use href="#ic-x"/></svg></button>
+    </div>
+    <div class="field"><label>Nome</label><input type="text" id="m-name" placeholder="Nome completo"></div>
+    <div class="field"><label>E-mail</label><input type="email" id="m-email" placeholder="nome@empresa.com.br"></div>
+    <div class="field"><label>Perfil</label><select id="m-perfil"><option>Super admin</option><option>Gestor</option><option>Operacional</option></select></div>
+    <div class="field"><label>Agentes</label>
+      <div class="chip-check"><label><input type="checkbox" checked>Vendas</label><label><input type="checkbox">Financeiro</label><label><input type="checkbox">Operacional</label></div>
+    </div>
+    <div class="field"><label>Status</label><select id="m-status"><option>Ativo</option><option>Inativo</option></select></div>
+    <div class="field"><label>Senha</label><input type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary btn-block" onclick="saveUser('new')" id="modal-submit">Salvar</button>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<script>
+  const AGENTS = {
+    arthur: {
+      name:'Assistente de Vendas', role:'Vendas & CRM', color:'#4A3A66', textColor:'#fff', initials:'AV',
+      stats:[['Propostas geradas','47'],['Taxa de conversão','34%'],['Receita influenciada','R$ 312k'],['SLA de resposta','94%']],
+      parecer:'Com base nas últimas 48 horas, o pipeline comercial está em R$ 890k. O maior risco está no topo do funil — volume de leads novos recuou 18%. Recomendo priorizar Empresa ABC e Grupo XYZ para reversão ainda esta semana.',
+      telem:[['Total de ações','348'],['Tempo médio de resposta','1,2 min'],['Taxa de erro','2,4%'],['Forecast accuracy','87%'],['Mensagens repetidas','2 alertas'],['Capacidade utilizada','73%']],
+      quick:[
+        {t:'Leads prioritários', s:'Leads com maior chance de fechamento', rich:'leads'},
+        {t:'Criar proposta', s:'Analisa e insere em minutos', r:'Prontinho — gerei um rascunho de proposta com base no histórico de negociação da <b>Empresa ABC Ltda</b>, incluindo condições comerciais e prazo padrão. Quer que eu envie para sua revisão antes de mandar ao cliente?'},
+        {t:'Relatório de vendas', s:'Análise e insights do funil', r:'Aqui está o resumo do funil: pipeline total de <b>R$ 890.000</b>, taxa de conversão de <b>34%</b> e 3 leads prioritários somando <b>R$ 73.000</b>. Posso gerar um PDF pronto para a reunião de hoje, se quiser.'},
+        {t:'Agendar follow-up', s:'Priorizar por urgência', r:'Agendado! Vou te avisar 1h antes da ligação com a <b>Metalúrgica Kron</b>, que está há 12 dias sem contato e com a proposta expirando na sexta-feira.'}
+      ]
+    },
+    ananda: {
+      name:'Analista Financeiro', role:'Atendimento & Financeiro', color:'#A594BD', textColor:'#2E2340', initials:'AF',
+      stats:[['Faturas conferidas','312'],['Divergências achadas','18'],['Tempo de conciliação','-42%'],['Exceções abertas','6']],
+      parecer:'O fechamento deste mês está 30% mais rápido que o anterior. Identifiquei 18 divergências — 3 acima de R$500 exigem validação humana ainda hoje. As demais já foram sinalizadas para o time tratar como exceção, não linha a linha.',
+      telem:[['Notas processadas','1.204'],['Tempo médio por nota','8 seg'],['Taxa de erro','0,9%'],['Acurácia de conciliação','96%'],['Alertas fiscais','1 alerta'],['Capacidade utilizada','61%']],
+      quick:[
+        {t:'Divergências abertas', s:'3 acima de R$500 aguardando validação', r:'Encontrei <b>3 divergências acima de R$500</b>: uma nota da Distribuidora Sul (R$ 640), um pagamento duplicado da Log Express (R$ 812) e um valor a menor da Comércio Rio (R$ 505). Quer que eu abra uma tarefa para o time financeiro tratar cada uma?'},
+        {t:'Fechamento do mês', s:'Status consolidado por conta', r:'O fechamento está 30% mais rápido que o mês passado: <b>1.204 notas</b> processadas, <b>96% de acurácia</b> na conciliação. Faltam apenas 8 contas para revisão manual — a maioria por falta de comprovante anexado.'},
+        {t:'Relatório fiscal', s:'Conformidade e auditoria', r:'Gerei o relatório fiscal do mês: <b>1 alerta</b> de divergência de alíquota e nenhuma pendência crítica de conformidade. Posso enviar por e-mail para o time contábil.'},
+        {t:'Agendar revisão', s:'Time de conciliação', r:'Agendei a revisão semanal com o time de conciliação para amanhã às 10h, com foco nas 6 exceções abertas.'}
+      ]
+    },
+    tico: {
+      name:'Especialista Operacional', role:'Operacional', color:'#C9A24B', textColor:'#2E2340', initials:'EO',
+      stats:[['Tarefas automatizadas','128'],['Tempo economizado','64h'],['Processos ativos','9'],['Taxa de sucesso','97%']],
+      parecer:'Dos 9 processos ativos, 2 apresentam gargalo recorrente às terças-feiras — recomendo redistribuir a fila de aprovação. O tempo economizado no mês já supera a meta trimestral em 12%.',
+      telem:[['Total de execuções','512'],['Tempo médio por tarefa','3,1 min'],['Taxa de erro','1,1%'],['SLA de processo','93%'],['Retrabalho','4 casos'],['Capacidade utilizada','68%']],
+      quick:[
+        {t:'Fila de aprovação', s:'Gargalo às terças-feiras', r:'A fila de aprovação de compras trava toda terça-feira entre 14h e 16h — é quando o volume de solicitações mais que dobra. Recomendo redistribuir 2 aprovadores extras nesse horário. Quer que eu configure isso automaticamente?'},
+        {t:'Criar automação', s:'Novo processo recorrente', r:'Certo! Me diga o processo que você quer automatizar (ex: aprovação de reembolso, cadastro de fornecedor) e eu monto o fluxo com as regras de negócio.'},
+        {t:'Relatório operacional', s:'Indicadores do mês', r:'Este mês: <b>128 tarefas automatizadas</b>, <b>64h</b> economizadas e taxa de sucesso de <b>97%</b> — 12% acima da meta trimestral. Só 4 casos precisaram de retrabalho.'},
+        {t:'Agendar revisão', s:'Times de operação', r:'Agendei a revisão dos 9 processos ativos com o time de operações para quinta-feira às 15h.'}
+      ]
+    }
+  };
+
+  const RICH_LEADS_HTML = `
+    <div style="margin-bottom:14px;">Identifiquei <b>3 leads</b> com alta probabilidade de fechamento nos próximos 7 dias — juntos representam <b>R$ 73.000</b> em potencial. Também encontrei 3 oportunidades em risco que precisam de ação imediata. Veja o panorama completo abaixo.</div>
+    <div class="eyebrow" style="margin-bottom:6px;">Leads prioritários · maior chance de fechar</div>
+    <div class="lead-cards">
+      <div class="lead-card">
+        <div class="lc-top"><div><div class="lc-name">Empresa ABC Ltda</div><div class="lc-seg">Tech · Médio-market</div></div><span class="badge badge-sage">Alta chance</span></div>
+        <div class="lc-val">R$ 28.000</div>
+        <div class="lc-notes">Última proposta enviada há 2 dias. Aguardando retorno do decisor.</div>
+        <div class="lc-bar"><span style="width:87%;"></span></div>
+        <div class="lc-btn" onclick="toast('Proposta criada e enviada para revisão — Empresa ABC Ltda', 'ic-check')">Criar proposta agora →</div>
+      </div>
+      <div class="lead-card">
+        <div class="lc-top"><div><div class="lc-name">Grupo XYZ</div><div class="lc-seg">Varejo · Enterprise</div></div><span class="badge badge-sage">Alta chance</span></div>
+        <div class="lc-val">R$ 32.000</div>
+        <div class="lc-notes">Reunião agendada amanhã. Interesse confirmado pelo comprador.</div>
+        <div class="lc-bar"><span style="width:81%;"></span></div>
+        <div class="lc-btn" onclick="toast('Briefing da reunião preparado — Grupo XYZ', 'ic-check')">Preparar reunião →</div>
+      </div>
+      <div class="lead-card">
+        <div class="lc-top"><div><div class="lc-name">Indústria Delta</div><div class="lc-seg">Indústria · SMB</div></div><span class="badge badge-gold">Médio potencial</span></div>
+        <div class="lc-val">R$ 13.000</div>
+        <div class="lc-notes">Último contato há 3 dias. Sem follow-up há 3 tentativas.</div>
+        <div class="lc-bar"><span style="width:65%; background:var(--gold);"></span></div>
+        <div class="lc-btn" onclick="toast('Follow-up agendado — Indústria Delta', 'ic-check')">Agendar follow-up →</div>
+      </div>
+    </div>
+    <div class="grid g-12" style="margin:16px 0;">
+      <div class="span-6">
+        <div class="eyebrow" style="margin-bottom:8px;">Pipeline por estágio — valor (R$)</div>
+        <div class="barchart" style="height:110px;">
+          <div class="bg"><div class="bars"><div class="bar" style="width:26px; height:96px; background:var(--lav-300);"></div></div><div class="lbl">Prospecção</div></div>
+          <div class="bg"><div class="bars"><div class="bar" style="width:26px; height:78px; background:var(--sage);"></div></div><div class="lbl">Proposta</div></div>
+          <div class="bg"><div class="bars"><div class="bar" style="width:26px; height:56px; background:var(--ink-mid);"></div></div><div class="lbl">Negociação</div></div>
+          <div class="bg"><div class="bars"><div class="bar" style="width:26px; height:34px; background:var(--rust);"></div></div><div class="lbl">Em risco</div></div>
+        </div>
+      </div>
+      <div class="span-6">
+        <div class="eyebrow" style="margin-bottom:8px;">Evolução do pipeline — 4 semanas</div>
+        <svg class="linechart" viewBox="0 0 260 110">
+          <polyline points="10,70 90,45 170,25 250,35" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+          <polyline points="10,90 90,80 170,60 250,75" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-dasharray="4 3"/>
+          <circle cx="10" cy="70" r="3" fill="var(--ink)"/><circle cx="90" cy="45" r="3" fill="var(--ink)"/><circle cx="170" cy="25" r="3" fill="var(--ink)"/><circle cx="250" cy="35" r="3" fill="var(--ink)"/>
+          <text x="10" y="105" font-size="9" fill="#8B8391">Sem 1</text><text x="82" y="105" font-size="9" fill="#8B8391">Sem 2</text><text x="160" y="105" font-size="9" fill="#8B8391">Sem 3</text><text x="228" y="105" font-size="9" fill="#8B8391">Sem 4</text>
+        </svg>
+        <div class="chart-legend" style="margin-top:2px;"><div class="lg"><span class="sw" style="background:var(--ink);"></span>Volume total</div><div class="lg"><span class="sw" style="background:var(--gold);"></span>Conversões</div></div>
+      </div>
+    </div>
+    <div class="eyebrow" style="margin-bottom:6px; color:var(--rust);">Oportunidades em risco — ação urgente</div>
+    <div style="margin-bottom:14px;">
+      <div class="risk-item"><div class="risk-tag">MK</div><div class="risk-text"><b>Metalúrgica Kron</b><div>Sem contato há 12 dias — proposta expira sexta-feira.</div></div><div class="risk-cta" onclick="toast('Ligação agendada com Metalúrgica Kron', 'ic-calendar')">12 dias sem contato</div></div>
+      <div class="risk-item"><div class="risk-tag">FS</div><div class="risk-text"><b>Farmacêutica Sul</b><div>Concorrente entrou em contato — decisão até quinta.</div></div><div class="risk-cta" onclick="toast('Follow-up urgente enviado — Farmacêutica Sul', 'ic-calendar')">Decisão em 2 dias</div></div>
+      <div class="risk-item"><div class="risk-tag">CO</div><div class="risk-text"><b>Construtora Omega</b><div>Orçamento revisado — 3 follow-ups sem resposta.</div></div><div class="risk-cta" onclick="toast('Nova tentativa de contato registrada — Construtora Omega', 'ic-calendar')">3 tentativas sem retorno</div></div>
+    </div>
+    <div class="insight-card" style="margin-bottom:0;">
+      <div class="insight-title"><svg class="ic"><use href="#ic-target"/></svg>Parecer executivo</div>
+      <div style="font-size:12.5px; color:var(--muted); line-height:1.6;">Seu pipeline total está em <b>R$ 890.000</b>, mas caiu 8% esta semana. O maior risco está no topo do funil — volume de leads novos recuou 18%. Para compensar, recomendo focar hoje em <b>Empresa ABC e Grupo XYZ</b> — fechamento nesta semana é viável. Para a Metalúrgica Kron, uma ligação direta nas próximas 2 horas pode salvar a oportunidade. Taxa de conversão atual de 34% está acima da meta, mas sem reposição no funil o índice tende a cair nas próximas semanas.</div>
+    </div>
+    <div class="eyebrow" style="margin:16px 0 8px;">O que você quer fazer agora?</div>
+    <div class="quick-row">
+      <button class="quick-chip" data-t="Criar proposta" data-r="Já criei o rascunho da proposta para a <b>Empresa ABC Ltda</b> com as condições padrão. Vou te avisar quando o cliente visualizar."><svg class="ic" style="width:14px;height:14px;color:var(--ink-mid);"><use href="#ic-file"/></svg>Criar proposta<small>Empresa ABC</small></button>
+      <button class="quick-chip" data-t="Follow-up urgente" data-r="Pronto — agendei uma ligação com a <b>Metalúrgica Kron</b> ainda hoje, antes do prazo da proposta expirar na sexta."><svg class="ic" style="width:14px;height:14px;color:var(--rust);"><use href="#ic-alert"/></svg>Follow-up urgente<small>Metalúrgica Kron</small></button>
+      <button class="quick-chip" data-t="Relatório completo" data-r="Relatório completo do pipeline gerado e pronto para exportar em PDF."><svg class="ic" style="width:14px;height:14px;color:var(--ink-mid);"><use href="#ic-list"/></svg>Relatório completo<small>Pipeline</small></button>
+      <button class="quick-chip" data-t="Organizar agenda" data-r="Agenda organizada: priorizei os 3 follow-ups mais urgentes para as próximas 48h."><svg class="ic" style="width:14px;height:14px;color:var(--ink-mid);"><use href="#ic-calendar"/></svg>Organizar agenda<small>Follow-ups</small></button>
+    </div>
+  `;
+
+  function goto(screen, el){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+screen).classList.add('active');
+    document.querySelectorAll('.navitem[data-screen]').forEach(n=>n.classList.remove('active'));
+    const target = document.querySelector('.navitem[data-screen="'+screen+'"]');
+    if(target) target.classList.add('active');
+    const titles = {dashboard:'Dashboard', aistore:'AI Store', financeiro:'Financeiro', governanca:'Governança', chat:'AI Store / Assistente'};
+    document.getElementById('crumb').textContent = screen==='chat' ? 'AI Store' : titles[screen];
+    document.getElementById('pagetitle').textContent = screen==='chat' ? document.getElementById('chat-name').textContent : titles[screen];
+  }
+
+  function showGov(which, el){
+    document.getElementById('gov-usuarios').style.display = which==='usuarios' ? 'block' : 'none';
+    document.getElementById('gov-perfis').style.display = which==='perfis' ? 'block' : 'none';
+    document.getElementById('gov-auditoria').style.display = which==='auditoria' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(s=>s.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function toggleAuditDetail(row){
+    const detail = row.nextElementSibling;
+    if(detail && detail.classList.contains('audit-detail')) detail.classList.toggle('open');
+  }
+
+  function setAuditPill(el){
+    document.querySelectorAll('#gov-auditoria .filter-pill').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+    applyAuditFilter();
+  }
+
+  function applyAuditFilter(){
+    const activePill = document.querySelector('#gov-auditoria .filter-pill.active');
+    const pill = activePill ? activePill.dataset.actor : 'todos';
+    const q = document.getElementById('audit-search').value.trim().toLowerCase();
+    document.querySelectorAll('#audit-table .audit-row').forEach(row=>{
+      if(row.classList.contains('audit-more')) return;
+      const matchesPill = pill==='todos' || row.dataset.actor===pill;
+      const matchesSearch = !q || row.textContent.toLowerCase().includes(q);
+      const show = matchesPill && matchesSearch;
+      row.style.display = show ? '' : 'none';
+      const detail = row.nextElementSibling;
+      if(detail && detail.classList.contains('audit-detail') && !show) detail.classList.remove('open');
+    });
+  }
+
+  function loadMoreAudit(btn){
+    document.querySelectorAll('#audit-table .audit-more').forEach(el=>{
+      el.classList.remove('audit-more');
+      el.style.display = '';
+    });
+    btn.textContent = 'Tudo carregado';
+    btn.disabled = true;
+    btn.style.opacity = '.5';
+    applyAuditFilter();
+    toast('Mais 3 eventos carregados', 'ic-list');
+  }
+
+  function setStoreCategory(el){
+    document.querySelectorAll('#screen-aistore .filter-pill').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+    applyStoreFilter();
+  }
+
+  function applyStoreFilter(){
+    const activePill = document.querySelector('#screen-aistore .filter-pill.active');
+    const cat = activePill ? activePill.dataset.cat : 'todos';
+    const q = document.getElementById('store-search').value.trim().toLowerCase();
+    let anyHired = false, anyCatalog = false;
+    document.querySelectorAll('#store-hired .agent-card').forEach(card=>{
+      const matchesCat = cat==='todos' || card.dataset.cat===cat;
+      const matchesQ = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchesCat && matchesQ;
+      card.style.display = show ? '' : 'none';
+      if(show) anyHired = true;
+    });
+    document.querySelectorAll('#store-catalog .store-card').forEach(card=>{
+      const matchesCat = cat==='todos' || card.dataset.cat===cat;
+      const matchesQ = !q || card.textContent.toLowerCase().includes(q);
+      const show = matchesCat && matchesQ;
+      card.style.display = show ? 'flex' : 'none';
+      if(show) anyCatalog = true;
+    });
+    document.getElementById('store-hired-empty').style.display = anyHired ? 'none' : 'block';
+    document.getElementById('store-catalog-empty').style.display = anyCatalog ? 'none' : 'block';
+  }
+
+  let currentAgentId = 'arthur';
+
+  function openChat(id){
+    currentAgentId = id;
+    const a = AGENTS[id];
+    document.getElementById('chat-avatar').style.background = a.color;
+    document.getElementById('chat-avatar').style.color = a.textColor;
+    document.getElementById('chat-avatar').textContent = a.initials;
+    document.getElementById('chat-avatar-2').style.background = a.color;
+    document.getElementById('chat-avatar-2').style.color = a.textColor;
+    document.getElementById('chat-avatar-2').textContent = a.initials;
+    document.getElementById('chat-avatar-3').style.background = a.color;
+    document.getElementById('chat-avatar-3').style.color = a.textColor;
+    document.getElementById('chat-avatar-3').textContent = a.initials;
+    document.getElementById('chat-name').textContent = a.name;
+    document.getElementById('chat-name-2').textContent = a.name;
+    document.getElementById('chat-parecer').textContent = a.parecer;
+    document.getElementById('chat-welcome').textContent = 'Oi, Karoline! Como posso te ajudar hoje?';
+    document.getElementById('chat-dynamic').innerHTML = '';
+    document.getElementById('chat-input').value = '';
+
+    let statsHtml = '';
+    a.stats.forEach(s=>{ statsHtml += '<div class="stat-chip"><div class="eyebrow">'+s[0]+'</div><div class="val">'+s[1]+'</div></div>'; });
+    document.getElementById('chat-stats').innerHTML = statsHtml;
+
+    let telemHtml = '';
+    a.telem.forEach(t=>{ telemHtml += '<div class="mt-row"><span>'+t[0]+'</span><b>'+t[1]+'</b></div>'; });
+    document.getElementById('chat-telem').innerHTML = telemHtml;
+
+    let quickHtml = '';
+    a.quick.forEach(q=>{
+      const rich = q.rich ? ' data-rich="'+q.rich+'"' : '';
+      const reply = q.r ? ' data-r="'+q.r.replace(/"/g,'&quot;')+'"' : '';
+      quickHtml += '<button class="quick-chip" data-t="'+q.t+'"'+rich+reply+'>'+q.t+'<small>'+q.s+'</small></button>';
+    });
+    document.getElementById('chat-quick-1').innerHTML = quickHtml;
+
+    goto('chat');
+    document.querySelector('.navitem[data-screen="aistore"]').classList.add('active');
+    document.getElementById('crumb').textContent = 'AI Store / Assistente';
+    document.getElementById('pagetitle').textContent = a.name;
+  }
+
+  function scrollChatDown(){
+    const sc = document.getElementById('chat-scroll');
+    sc.scrollTop = sc.scrollHeight + 400;
+  }
+
+  function appendUserMsg(text){
+    const html = '<div class="msg user"><div class="bubble-avatar">KN</div><div class="bubble">'+text+'</div></div>';
+    document.getElementById('chat-dynamic').insertAdjacentHTML('beforeend', html);
+    scrollChatDown();
+  }
+
+  function appendAgentMsg(html, wide){
+    const a = AGENTS[currentAgentId];
+    const w = wide ? ' style="max-width:640px;"' : '';
+    const wrap = '<div class="msg"><div class="bubble-avatar" style="background:'+a.color+';color:'+a.textColor+';">'+a.initials+'</div><div class="bubble"'+w+'>'+html+'</div></div>';
+    document.getElementById('chat-dynamic').insertAdjacentHTML('beforeend', wrap);
+    scrollChatDown();
+  }
+
+  function showTyping(){
+    const a = AGENTS[currentAgentId];
+    const html = '<div class="msg" id="typing-msg"><div class="bubble-avatar" style="background:'+a.color+';color:'+a.textColor+';">'+a.initials+'</div><div class="bubble"><div class="typing-bubble"><span></span><span></span><span></span></div></div></div>';
+    document.getElementById('chat-dynamic').insertAdjacentHTML('beforeend', html);
+    scrollChatDown();
+  }
+  function hideTyping(){
+    const el = document.getElementById('typing-msg');
+    if(el) el.remove();
+  }
+
+  function sendMessage(){
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if(!text) return;
+    appendUserMsg(escapeHtml(text));
+    input.value = '';
+    respondTo(text);
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function respondTo(text){
+    showTyping();
+    const lower = text.toLowerCase();
+    let reply = null;
+    const a = AGENTS[currentAgentId];
+    a.quick.forEach(q=>{
+      if(lower.includes(q.t.toLowerCase().split(' ')[0])) reply = q;
+    });
+    setTimeout(()=>{
+      hideTyping();
+      if(reply && reply.rich === 'leads'){
+        appendAgentMsg(RICH_LEADS_HTML, true);
+      } else if(reply && reply.r){
+        appendAgentMsg(reply.r);
+      } else {
+        appendAgentMsg('Entendi! Vou analisar isso com base nos dados mais recentes de <b>'+a.name+'</b> e já te retorno com um resumo — enquanto isso, dá uma olhada nos atalhos abaixo.<div class="quick-row" style="margin-top:12px;">'+buildQuickChipsHtml(a)+'</div>');
+      }
+    }, 850);
+  }
+
+  function buildQuickChipsHtml(a){
+    let html = '';
+    a.quick.forEach(q=>{
+      const rich = q.rich ? ' data-rich="'+q.rich+'"' : '';
+      const reply = q.r ? ' data-r="'+q.r.replace(/"/g,'&quot;')+'"' : '';
+      html += '<button class="quick-chip" data-t="'+q.t+'"'+rich+reply+'>'+q.t+'<small>'+q.s+'</small></button>';
+    });
+    return html;
+  }
+
+  // Delegated click handler for all quick-chips (initial + dynamically added)
+  document.getElementById('chat-scroll').addEventListener('click', function(e){
+    const chip = e.target.closest('.quick-chip');
+    if(!chip) return;
+    let title = chip.dataset.t;
+    if(!title){
+      const clone = chip.cloneNode(true);
+      const sm = clone.querySelector('small'); if(sm) sm.remove();
+      const icon = clone.querySelector('svg'); if(icon) icon.remove();
+      title = clone.textContent.trim();
+    }
+    appendUserMsg(escapeHtml(title));
+    showTyping();
+    setTimeout(()=>{
+      hideTyping();
+      if(chip.dataset.rich === 'leads'){
+        appendAgentMsg(RICH_LEADS_HTML, true);
+      } else if(chip.dataset.r){
+        appendAgentMsg(chip.dataset.r);
+      } else {
+        appendAgentMsg('Feito! Já ajustei isso para você.');
+      }
+    }, 850);
+  });
+
+  function openModal(kind){
+    document.getElementById('modal-title').textContent = kind==='new' ? 'Novo usuário' : 'Atualizar usuário';
+    document.getElementById('modal-submit').textContent = kind==='new' ? 'Criar usuário' : 'Atualizar';
+    document.getElementById('modal-submit').setAttribute('onclick', 'saveUser(\''+kind+'\')');
+    document.getElementById('m-name').value = kind==='edit' ? 'Karoline do Nascimento' : '';
+    document.getElementById('m-email').value = kind==='edit' ? 'karoline.nascimento@ticway.com.br' : '';
+    document.getElementById('overlay').classList.add('open');
+  }
+  function closeModal(){ document.getElementById('overlay').classList.remove('open'); }
+  document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
+
+  function saveUser(kind){
+    const name = document.getElementById('m-name').value.trim() || 'Novo usuário';
+    const email = document.getElementById('m-email').value.trim() || 'usuario@empresa.com.br';
+    const perfil = document.getElementById('m-perfil').value;
+    const initials = name.split(' ').filter(Boolean).slice(0,2).map(n=>n[0].toUpperCase()).join('');
+    const tbody = document.querySelector('#gov-usuarios table tbody');
+    if(kind === 'new'){
+      const row = document.createElement('tr');
+      row.innerHTML = '<td class="cell-user"><div class="avatar-round">'+initials+'</div><div><b>'+name+'</b></div></td>'
+        +'<td class="cell-sub">'+email+'</td><td>'+perfil+'</td><td><span class="badge badge-sage">Ativo</span></td>'
+        +'<td><button class="btn btn-ghost btn-sm" onclick="openModal(\'edit\')">Editar</button></td>';
+      tbody.appendChild(row);
+      const counter = document.getElementById('stat-usuarios-ativos');
+      counter.textContent = (parseInt(counter.textContent)||0) + 1;
+      const perfilMap = {'Super admin':'stat-superadmin','Gestor':'stat-gestor','Operacional':'stat-operacional'};
+      const perfilCounter = document.getElementById(perfilMap[perfil]);
+      if(perfilCounter) perfilCounter.textContent = (parseInt(perfilCounter.textContent)||0) + 1;
+      toast('Usuário '+name+' criado com sucesso', 'ic-check');
+    } else {
+      const row = tbody.querySelector('tr');
+      if(row){
+        row.querySelector('.cell-user b').textContent = name;
+        row.querySelector('.cell-sub').textContent = email;
+      }
+      toast('Usuário atualizado com sucesso', 'ic-check');
+    }
+    closeModal();
+  }
+
+  function togglePermission(el){
+    const isCheck = el.dataset.state !== 'off';
+    if(isCheck){
+      el.innerHTML = '<svg class="ic"><use href="#ic-x"/></svg>';
+      el.style.color = 'var(--rust)';
+      el.dataset.state = 'off';
+    } else {
+      el.innerHTML = '<svg class="ic"><use href="#ic-check"/></svg>';
+      el.style.color = 'var(--sage)';
+      el.dataset.state = 'on';
+    }
+    toast('Permissão atualizada', 'ic-shield');
+  }
+
+  function setInvoicePill(el){
+    document.querySelectorAll('#screen-financeiro .filter-pill').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+    const status = el.dataset.status;
+    document.querySelectorAll('#invoice-list .invoice-row').forEach(row=>{
+      row.style.display = (status==='todas' || row.dataset.status===status) ? 'flex' : 'none';
+    });
+  }
+
+  function pagarFatura(btn){
+    const row = btn.closest('.invoice-row');
+    row.dataset.status = 'pago';
+    row.querySelector('.badge').className = 'badge badge-sage';
+    row.querySelector('.badge').textContent = 'Pago';
+    const label = row.querySelector('div').childNodes[0].textContent.trim();
+    btn.outerHTML = '<button class="btn btn-ghost btn-sm" style="margin-left:10px;" onclick="toast(\'Fatura de '+label+' baixada (PDF)\',\'ic-file\')" title="Baixar PDF"><svg class="ic" style="width:14px;height:14px;"><use href="#ic-file"/></svg></button>';
+    toast('Pagamento de '+label+' confirmado', 'ic-check');
+  }
+
+  function editPayment(){
+    document.getElementById('payment-display').style.display = 'none';
+    document.getElementById('payment-edit').style.display = 'block';
+  }
+  function cancelPayment(){
+    document.getElementById('payment-display').style.display = 'flex';
+    document.getElementById('payment-edit').style.display = 'none';
+  }
+  function savePayment(){
+    const val = document.getElementById('payment-input').value.trim();
+    const last4 = val.replace(/\D/g,'').slice(-4) || '4471';
+    document.querySelector('#payment-display b').textContent = 'Cartão terminando em '+last4;
+    document.getElementById('payment-display').style.display = 'flex';
+    document.getElementById('payment-edit').style.display = 'none';
+    toast('Forma de pagamento atualizada', 'ic-check');
+  }
+
+  function saveBudget(){
+    const val = parseFloat(document.getElementById('budget-input').value);
+    const status = document.getElementById('budget-status');
+    if(!val || val <= 0){
+      status.textContent = 'Digite um valor válido para o limite.';
+      status.style.color = 'var(--rust)';
+      return;
+    }
+    const current = 3030;
+    if(current > val){
+      status.innerHTML = 'Limite de <b>R$ '+val.toLocaleString('pt-BR')+'</b> definido — sua mensalidade atual (R$ 3.030) já está <b style="color:var(--rust);">acima</b> desse limite.';
+    } else {
+      status.innerHTML = 'Limite de <b>R$ '+val.toLocaleString('pt-BR')+'</b> definido — você será avisado se o gasto mensal passar disso.';
+    }
+    status.style.color = 'var(--muted)';
+    toast('Alerta de orçamento salvo', 'ic-check');
+  }
+
+  function contratarAgente(btn){
+    const card = btn.closest('.store-card');
+    const name = card.querySelector('.sc-name').textContent;
+    const initials = card.querySelector('.agent-avatar').textContent;
+    const color = card.querySelector('.agent-avatar').style.background;
+    const price = card.querySelector('.sc-price').childNodes[0].textContent.trim();
+    const tier = card.querySelector('.tier-badge').textContent;
+    const cat = card.dataset.cat;
+
+    const hiredWrap = document.getElementById('store-hired');
+    const newCard = document.createElement('div');
+    newCard.className = 'agent-card span-4';
+    newCard.dataset.cat = cat;
+    newCard.innerHTML = '<div class="agent-top"><div class="agent-avatar" style="background:'+color+';">'+initials+'</div>'
+      +'<div><div class="agent-name" style="font-size:14px;">'+name+'</div><div class="agent-role">'+tier+'</div></div>'
+      +'<span class="badge badge-gold" style="margin-left:auto;">Novo</span></div>'
+      +'<div class="agent-desc">'+card.querySelector('.sc-desc').textContent+'</div>'
+      +'<button class="btn btn-primary btn-block" disabled style="opacity:.6;">Ativando…</button>';
+    hiredWrap.appendChild(newCard);
+
+    card.style.transition = 'opacity .3s ease';
+    card.style.opacity = '0';
+    setTimeout(()=>card.remove(), 300);
+
+    const countEl = document.getElementById('hired-count');
+    const n = (parseInt(countEl.textContent) || 0) + 1;
+    countEl.textContent = n + ' contratados';
+
+    toast(name+' contratado por '+price+'/mês', 'ic-check');
+  }
+
+  function toggleMore(btn, listId, extraHtml){
+    const list = document.getElementById(listId);
+    if(btn.dataset.open === 'true'){
+      list.querySelectorAll('.js-extra').forEach(el=>el.remove());
+      btn.textContent = 'Ver mais';
+      btn.dataset.open = 'false';
+    } else {
+      list.insertAdjacentHTML('beforeend', extraHtml);
+      btn.textContent = 'Ver menos';
+      btn.dataset.open = 'true';
+    }
+  }
+
+  function toast(msg, icon){
+    const wrap = document.getElementById('toast-wrap');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = '<svg class="ic"><use href="#'+(icon||'ic-check')+'"/></svg><span>'+msg+'</span>';
+    wrap.appendChild(el);
+    requestAnimationFrame(()=>el.classList.add('show'));
+    setTimeout(()=>{
+      el.classList.remove('show');
+      setTimeout(()=>el.remove(), 300);
+    }, 3200);
+  }
+
+</script>
+</body>
+</html>

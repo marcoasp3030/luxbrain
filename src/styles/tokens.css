@@ -1,0 +1,101 @@
+/**
+ * LuxBrain — tokens do Design System & Brandbook Luxtia (v1 · 11/07/2026)
+ * Produto endossado pela Luxtia: tipografia e cor compartilhadas (halo);
+ * nome/voz de produto são equity do LuxBrain.
+ *
+ * Zonas: A conteúdo (base clara) · B marca (roxo âncora) · C ouro (≤5%)
+ * Tipografia: Fraunces (display) · Inter (UI/corpo ≥16px)
+ */
+
+:root {
+  /* —— Roxo âncora (dessaturado, editorial) —— */
+  --purple-900: #241b2e;
+  --purple-900-rgb: 36 27 46;
+  --purple-800: #2e2340;
+  --purple-700: #3a2c52;
+  --purple-600: #4a3a66;
+  --purple-500: #5d4a7e;
+  --purple-400: #7a6699;
+  --purple-300: #a594bd;
+  --purple-200: #cfc4db;
+  --purple-100: #e9e2f0;
+  --purple-50: #f5f1f9;
+
+  /* —— Base clara & neutros —— */
+  --surface: #ffffff;
+  --base-50: #faf9f7;
+  --base-100: #f4f2ee;
+  --base-200: #e8e4de;
+  --ink-900: #1a1520;
+  --ink-700: #3d3548;
+  --ink-500: #6b6275;
+  --ink-300: #b5aebc;
+
+  /* —— Dourado (acento ≤5%; texto sobre claro = gold-700) —— */
+  --gold-700: #8a6d24;
+  --gold-500: #c9a24b;
+  --gold-300: #e3c889;
+
+  /* —— Semânticas muted —— */
+  --success: #2e7d5b;
+  --warning-text: #9a5b00;
+  --error: #b23a2e;
+  --info: #2c6e9b;
+
+  /* —— Tipografia —— */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-size-body: 16px;
+  --font-size-body-l: 18px;
+  --font-size-caption: 13px;
+  --font-size-compact: 12px;
+  --font-size-small: 14px;
+  --font-size-eyebrow: 14px;
+  --font-size-h3: 24px;
+  --font-size-h2: 32px;
+  --font-size-h1: 44px;
+  --font-size-display: 64px;
+  --line-body: 1.6;
+
+  /* —— Gradientes permitidos (2 paradas, suaves) —— */
+  --grad-ancora: linear-gradient(135deg, var(--purple-900) 0%, var(--purple-700) 100%);
+  --grad-editorial: linear-gradient(180deg, var(--base-50) 0%, var(--base-100) 100%);
+  --fio-ouro: var(--gold-500);
+
+  /* —— Aliases legados (páginas existentes) —— */
+  --color-bg-page: var(--base-50);
+  --color-bg-sidebar: var(--purple-800);
+  --color-bg-header: transparent;
+  --color-bg-card: var(--surface);
+  --color-primary: var(--purple-800);
+  --color-primary-dark: var(--purple-900);
+  --color-pink: var(--purple-500);
+  --color-teal: var(--success);
+  --color-peach: #e8d5c4;
+  --color-blue: var(--info);
+  --color-orange: var(--warning-text);
+  --color-text: var(--base-50);
+  --color-text-dark: var(--ink-900);
+  --color-text-muted: var(--ink-500);
+  --color-breadcrumb: var(--purple-600);
+  --sidebar-width: 240px;
+  --shadow-card: 0 1px 0 var(--base-200), 0 8px 24px rgba(36, 27, 46, 0.06);
+  --gradient-welcome: var(--grad-ancora);
+  --gradient-kpi-teal: rgba(46, 125, 91, 0.12);
+  --gradient-kpi-orange: rgba(154, 91, 0, 0.1);
+  --gradient-kpi-blue: rgba(44, 110, 155, 0.1);
+  --gradient-kpi-pink: rgba(93, 74, 126, 0.1);
+  --kpi-text-teal: var(--success);
+  --kpi-text-orange: var(--warning-text);
+  --kpi-text-blue: var(--info);
+  --kpi-text-pink: var(--purple-600);
+  --gradient-card: var(--surface);
+  --gradient-chart-bg: var(--surface);
+  --gradient-cta: var(--grad-ancora);
+
+  --bp-sm: 480px;
+  --bp-md: 768px;
+  --bp-lg: 980px;
+  --bp-xl: 1200px;
+  --bp-2xl: 1600px;
+}
