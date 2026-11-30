@@ -12,10 +12,24 @@ O legado Supabase foi removido; autenticação, dados e chat usam exclusivamente
 
 ---
 
+## Ambiente de homologação (isolado)
+
+**Status:** ativo neste worktree (`/home/twadmin/luxbrain-hmg`, branch `homologacao`).
+
+- **URL:** https://luxbrain-hmg.luxtia.ia.br
+- Compose exclusivo: `docker-compose.hmg.yml` (não altera `docker-compose.yml` de produção).
+- Containers: `luxbrain-hmg-postgres`, `luxbrain-hmg-api`, `luxbrain-hmg-worker`, `luxbrain-hmg-frontend`.
+- Banco novo: volume `luxbrain_hmg_postgres_data`, usuário/banco `luxbrain_hmg`, porta no host `127.0.0.1:5434`.
+- Dados de arquivo em `./data` deste diretório (vazio na criação; não monta o `data/` de produção).
+- Imagens Docker próprias: `luxbrain-hmg-api`, `luxbrain-hmg-worker`, `luxbrain-hmg-frontend`.
+- Ajustes de código desta branch não entram em produção até um deploy explícito do diretório `/var/www/html/luxbrain`.
+- Proxy Apache: `docs/apache-luxbrain-hmg-le-ssl.conf` → `127.0.0.1:8081`. Ativar com `sudo ./scripts/ativar-proxy-hmg.sh`.
+- **Agentes internos (Meus agentes, só homologação):** seed com `AMBIENTE=homologacao`. Agentes de uso diário com webhook interno. O LUX no canto usa a mesma base mocada (`POST /api/homologacao/lux-assistente`, 404 fora da homologação). Código em `app/servicos/agentes_demo.py` e `app/servicos/lux_assistente.py`.
+
 ## Domínio de produção
 
-- **URL:** https://luxbrain.luxtia.ia.br
-- CORS / `URL_PUBLICA` / Nginx `server_name` já apontam para este host.
+- **URL:** https://luxbrain.luxtia.ia.br (diretório `/var/www/html/luxbrain`, containers `luxbrain-*`).
+- CORS / `URL_PUBLICA` / Nginx `server_name` de produção já apontam para esse host.
 - Proxy Apache de exemplo: `docs/apache-luxbrain.luxtia.ia.br.conf`
 
 ---

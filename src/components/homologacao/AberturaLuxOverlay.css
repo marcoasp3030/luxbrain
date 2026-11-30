@@ -1,0 +1,553 @@
+.abertura-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  font-family: var(--sans, 'Inter', sans-serif);
+}
+
+.abertura-stage.gone {
+  pointer-events: none;
+}
+
+.abertura-veil {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease;
+  background: linear-gradient(135deg, #241B2E 0%, #3A2C52 58%, #2E2340 100%);
+}
+
+.abertura-veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 42%, rgba(122, 102, 153, 0.24) 0%, rgba(36, 27, 46, 0) 64%);
+}
+
+.abertura-stage.on .abertura-veil {
+  opacity: 1;
+}
+
+.abertura-mesh,
+.abertura-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 1000ms ease;
+}
+
+.abertura-mesh.in,
+.abertura-wires.in {
+  opacity: 1;
+}
+
+.abertura-mesh line {
+  stroke: #7A6699;
+  stroke-width: 0.6;
+}
+
+.abertura-mesh line.ax {
+  stroke: #CAA24B;
+  stroke-width: 0.7;
+  opacity: 0.3;
+}
+
+.abertura-wires path {
+  fill: none;
+  stroke: #CAA24B;
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.abertura-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 220px;
+  opacity: 0;
+  pointer-events: none;
+  border-bottom: 1px solid rgba(202, 162, 75, 0.6);
+  background: linear-gradient(180deg, rgba(202, 162, 75, 0) 0%, rgba(202, 162, 75, 0.1) 72%, rgba(202, 162, 75, 0.16) 100%);
+}
+
+.abertura-field {
+  position: absolute;
+  inset: 0;
+}
+
+.abertura-dot {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 1px;
+  background: #A594BD;
+  opacity: 0;
+  transition: opacity 600ms ease, transform 1100ms cubic-bezier(0.22, 0.7, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+.abertura-dot.gold {
+  background: #CAA24B;
+  width: 4px;
+  height: 4px;
+}
+
+.abertura-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease, transform 850ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+.abertura-layer.in {
+  opacity: 1;
+}
+
+.abertura-brand .mark {
+  width: clamp(74px, 9.5vw, 108px);
+  opacity: 0;
+  transform: scale(0.88);
+  transition: opacity 800ms ease, transform 900ms cubic-bezier(0.22, 0.7, 0.2, 1), width 800ms ease;
+}
+
+.abertura-brand .mark svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.abertura-brand .mark .lux-brand-rod {
+  opacity: 0;
+  transform: translateY(-46px);
+  transition: opacity 500ms ease 250ms, transform 900ms cubic-bezier(0.22, 0.9, 0.25, 1) 250ms;
+}
+
+.abertura-brand.in .mark {
+  opacity: 1;
+  transform: none;
+}
+
+.abertura-brand.in .mark .lux-brand-rod {
+  opacity: 1;
+  transform: none;
+}
+
+.abertura-brand .word {
+  margin-top: 22px;
+  font-family: var(--serif, 'Fraunces', serif);
+  font-variation-settings: 'SOFT' 0, 'WONK' 0;
+  font-weight: 600;
+  font-size: clamp(30px, 5vw, 54px);
+  line-height: 1.05;
+  color: #fff;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 700ms ease, transform 800ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+.abertura-brand .word em {
+  font-style: normal;
+  color: #CAA24B;
+}
+
+.abertura-brand.word-in .word {
+  opacity: 1;
+  transform: none;
+}
+
+.abertura-brand .rule {
+  height: 1px;
+  width: 0;
+  background: #CAA24B;
+  margin-top: 20px;
+  transition: width 1000ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+.abertura-brand.rule-in .rule {
+  width: min(300px, 46vw);
+}
+
+.abertura-brand .kicker {
+  margin-top: 18px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #A594BD;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.abertura-brand.kick-in .kicker {
+  opacity: 1;
+}
+
+.abertura-brand.compact .mark {
+  width: clamp(50px, 5.4vw, 64px);
+}
+
+.abertura-brand.compact .word {
+  font-size: clamp(20px, 2.4vw, 28px);
+}
+
+.abertura-rail {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(16px, 5vw, 64px);
+  width: min(1040px, 86vw);
+  transition: top 700ms cubic-bezier(0.22, 0.7, 0.2, 1), opacity 500ms ease;
+}
+
+.abertura-rail.agents-on {
+  top: 36%;
+}
+
+.abertura-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 650ms ease, transform 850ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+.abertura-node.in {
+  opacity: 1;
+  transform: none;
+}
+
+.abertura-disc {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border: 1px solid rgba(165, 148, 189, 0.55);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.abertura-disc svg {
+  width: 25px;
+  height: 25px;
+  stroke: #CFC4DB;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.abertura-disc .tick {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 300ms ease;
+}
+
+.abertura-disc .tick svg {
+  width: 20px;
+  height: 20px;
+  stroke: #CAA24B;
+  stroke-width: 1.6;
+}
+
+.abertura-node.done .abertura-disc {
+  border-color: #CAA24B;
+}
+
+.abertura-node.done .abertura-disc > svg:first-of-type {
+  opacity: 0;
+}
+
+.abertura-node.done .abertura-disc .tick {
+  opacity: 1;
+}
+
+.abertura-node .cap {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #A594BD;
+  font-weight: 600;
+}
+
+.abertura-node .bar {
+  width: 54px;
+  height: 1px;
+  background: rgba(165, 148, 189, 0.3);
+  overflow: hidden;
+}
+
+.abertura-node .bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #CAA24B;
+  transition: width 620ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.abertura-node.done .bar i {
+  width: 100%;
+}
+
+.abertura-rail.quiet {
+  opacity: 0.3;
+}
+
+.abertura-layer.abertura-agents {
+  inset: auto;
+  left: 50%;
+  top: 56%;
+  width: min(720px, 92vw);
+  height: auto;
+  transform: translateX(-50%);
+  justify-content: flex-start;
+  gap: 0;
+  z-index: 2;
+}
+
+.abertura-layer.abertura-agents.in {
+  transform: translateX(-50%);
+}
+
+.abertura-agents .row {
+  display: flex;
+  gap: clamp(10px, 2.6vw, 24px);
+  align-items: center;
+  justify-content: center;
+}
+
+.abertura-av {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 480ms ease, transform 640ms cubic-bezier(0.2, 1.15, 0.3, 1);
+}
+
+.abertura-av.in {
+  opacity: 1;
+  transform: none;
+}
+
+.abertura-agents .note {
+  margin-top: 18px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #A594BD;
+  font-weight: 600;
+  text-align: center;
+}
+
+.abertura-agents .tier {
+  margin-top: 9px;
+  font-size: 12.5px;
+  color: #CFC4DB;
+  text-align: center;
+}
+
+.abertura-ready .mark {
+  width: clamp(56px, 6vw, 74px);
+  margin-bottom: 22px;
+}
+
+.abertura-ready .head {
+  font-family: var(--serif, 'Fraunces', serif);
+  font-weight: 600;
+  font-size: clamp(26px, 4vw, 44px);
+  color: #fff;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.abertura-ready .sub {
+  margin-top: 14px;
+  color: #CFC4DB;
+  font-size: clamp(14px, 1.6vw, 18px);
+  text-align: center;
+  max-width: 34ch;
+}
+
+.abertura-ready .stats {
+  display: flex;
+  gap: clamp(20px, 4vw, 48px);
+  margin-top: 30px;
+}
+
+.abertura-ready .stats b {
+  display: block;
+  font-family: var(--serif, 'Fraunces', serif);
+  font-weight: 600;
+  font-size: 22px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.abertura-ready .stats span {
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #7A6699;
+}
+
+.abertura-ready .stamp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 30px;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #CAA24B;
+  font-weight: 600;
+}
+
+.abertura-greet .hi {
+  font-family: var(--serif, 'Fraunces', serif);
+  font-weight: 600;
+  font-size: clamp(32px, 5.4vw, 62px);
+  color: #fff;
+}
+
+.abertura-greet .hi span {
+  color: #CAA24B;
+}
+
+.abertura-greet .line {
+  margin-top: 18px;
+  color: #CFC4DB;
+  font-size: clamp(14px, 1.7vw, 18px);
+}
+
+.abertura-boot {
+  position: absolute;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #7A6699;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  white-space: nowrap;
+}
+
+.abertura-boot.in {
+  opacity: 1;
+}
+
+.abertura-boot i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #CAA24B;
+  animation: abertura-bp 1.4s ease-in-out infinite;
+}
+
+@keyframes abertura-bp {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.abertura-controls {
+  position: absolute;
+  right: 26px;
+  bottom: 24px;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 500ms ease 900ms;
+}
+
+.abertura-stage.on .abertura-controls {
+  opacity: 1;
+}
+
+.abertura-controls button {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: #CFC4DB;
+  border: 1px solid rgba(207, 196, 219, 0.26);
+  border-radius: 999px;
+  padding: 7px 15px;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.abertura-controls button:hover {
+  color: #fff;
+  border-color: #CAA24B;
+}
+
+.c-plum { background: #4A3A66; }
+.c-blue { background: #2C6E9B; }
+.c-green { background: #2E7D5B; }
+.c-orange { background: #9A5B00; }
+.c-teal { background: #2A7A79; }
+
+@media (max-width: 900px) {
+  .abertura-rail {
+    gap: 16px;
+  }
+
+  .abertura-rail.agents-on {
+    top: 32%;
+  }
+
+  .abertura-layer.abertura-agents {
+    top: 52%;
+  }
+}
+
+@media (max-height: 720px) {
+  .abertura-rail.agents-on {
+    top: 30%;
+  }
+
+  .abertura-layer.abertura-agents {
+    top: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura-dot {
+    display: none;
+  }
+
+  .abertura-stage * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 120ms !important;
+  }
+}

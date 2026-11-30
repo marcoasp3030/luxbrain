@@ -5,6 +5,7 @@ import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
 import { useResponsiveSidebar } from '../components/pageChrome'
+import ConfigTokensArquivos from '../components/ConfigTokensArquivos'
 import './Configuracoes.css'
 
 type UsuariosPerfis = {
@@ -71,6 +72,7 @@ type ConfigSecao =
   | 'email-smtp'
   | 'recaptcha'
   | 'redes-sociais'
+  | 'token'
   | 'documentacao'
 
 const DEFAULT_USUARIOS: UsuariosPerfis = {
@@ -134,6 +136,7 @@ function secaoDaRota(pathname: string): ConfigSecao {
   if (pathname.startsWith('/configuracoes/email-smtp')) return 'email-smtp'
   if (pathname.startsWith('/configuracoes/recaptcha')) return 'recaptcha'
   if (pathname.startsWith('/configuracoes/redes-sociais')) return 'redes-sociais'
+  if (pathname.startsWith('/configuracoes/token')) return 'token'
   if (pathname.startsWith('/configuracoes/documentacao')) return 'documentacao'
   return 'usuarios-perfis'
 }
@@ -360,6 +363,8 @@ export default function Configuracoes() {
             ? 'Configurações / reCAPTCHA'
             : secao === 'redes-sociais'
             ? 'Configurações / Redes sociais'
+            : secao === 'token'
+              ? 'Configurações / Token'
             : secao === 'documentacao'
               ? 'Configurações / Documentação'
               : 'Configurações / Usuários e perfis'
@@ -419,6 +424,13 @@ export default function Configuracoes() {
               onClick={() => navigate("/configuracoes/redes-sociais")}
             >
               Redes sociais
+            </button>
+            <button
+              type="button"
+              className={`admin-section-tab ${secao === 'token' ? 'admin-section-tab-active' : ''}`}
+              onClick={() => navigate('/configuracoes/token')}
+            >
+              Token
             </button>
             <button
               type="button"
@@ -920,6 +932,8 @@ export default function Configuracoes() {
               </div>
             </form>
           )}
+
+          {!carregando && secao === 'token' && <ConfigTokensArquivos />}
 
           {!carregando && secao === 'documentacao' && (
             <div className="config-docs">

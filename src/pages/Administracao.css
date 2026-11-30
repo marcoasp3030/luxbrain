@@ -1529,6 +1529,15 @@
   color: var(--gold-700);
 }
 
+.publish-agents-pill-mock {
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+}
+
+.publish-agents-mock-btn {
+  white-space: nowrap;
+}
+
 .publish-agents-btn {
   height: 32px;
   padding: 0 14px;

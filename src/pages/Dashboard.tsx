@@ -6,6 +6,7 @@ import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
 import { useResponsiveSidebar } from '../components/pageChrome'
+import { BotaoReverAbertura } from '../components/homologacao/ExperienciaHomologacao'
 import './Dashboard.css'
 
 const CORES_USO = [
@@ -396,10 +397,13 @@ export default function Dashboard() {
             <span className="dash-live-dot" aria-hidden="true" />
             {atualizadoEm ? `Atualizado às ${atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Preparando indicadores'}
           </span>
-          <button type="button" className="dash-refresh" onClick={() => void carregar(true)} disabled={carregando || atualizando}>
-            <span className={atualizando ? 'is-spinning' : ''} aria-hidden="true">↻</span>
-            {atualizando ? 'Atualizando...' : 'Atualizar dados'}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BotaoReverAbertura />
+            <button type="button" className="dash-refresh" onClick={() => void carregar(true)} disabled={carregando || atualizando}>
+              <span className={atualizando ? 'is-spinning' : ''} aria-hidden="true">↻</span>
+              {atualizando ? 'Atualizando...' : 'Atualizar dados'}
+            </button>
+          </div>
         </div>
 
         {carregando && <p className="dash-status">Carregando indicadores...</p>}

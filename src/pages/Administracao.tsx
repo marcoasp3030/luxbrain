@@ -35,6 +35,8 @@ type MarketplaceAgent = {
   id: string
   agent_name: string
   webhook_url: string
+  webhook_url_real: string | null
+  modo_mock: boolean
   description: string
   monthly_price: number
   avatar_url: string | null
@@ -48,6 +50,7 @@ type ContractedAgent = {
   agent_id: string
   agent_name: string
   webhook_url: string
+  modo_mock: boolean
   description: string
   monthly_price: number
   avatar_url: string | null
@@ -210,6 +213,7 @@ export default function Administracao() {
   const [isSavingAgent, setIsSavingAgent] = useState(false)
   const [editingAgentId, setEditingAgentId] = useState<string | null>(null)
   const [testingWebhookId, setTestingWebhookId] = useState<string | null>(null)
+  const [togglingMockId, setTogglingMockId] = useState<string | null>(null)
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [managingAvatarId, setManagingAvatarId] = useState<string | null>(null)
   const [publishImmediately, setPublishImmediately] = useState(true)
@@ -260,6 +264,8 @@ export default function Administracao() {
         nome_agente: string
         descricao: string
         url_webhook?: string
+        url_webhook_real?: string | null
+        modo_mock?: boolean
         preco_mensal: number
         nivel_comercial: CommercialLevel
         categoria: string
@@ -285,6 +291,8 @@ export default function Administracao() {
         id: String(item.id),
         agent_name: String(item.nome_agente ?? ''),
         webhook_url: String(item.url_webhook ?? ''),
+        webhook_url_real: item.url_webhook_real ?? null,
+        modo_mock: Boolean(item.modo_mock),
         description: String(item.descricao ?? ''),
         monthly_price: Number(item.preco_mensal ?? 0),
         commercial_level: item.nivel_comercial || 'Assistente',
@@ -293,6 +301,7 @@ export default function Administracao() {
         status: (item.status === 'em_desenvolvimento' ? 'em_desenvolvimento' : 'ativo') as AgentStatus,
       }))
       const webhookPorAgente = new Map(catalogo.map((item) => [item.id, item.webhook_url]))
+      const mockPorAgente = new Map(catalogo.map((item) => [item.id, item.modo_mock]))
 
       setMarketplaceAgents(catalogo)
 
@@ -304,6 +313,7 @@ export default function Administracao() {
             agent_id: agenteId,
             agent_name: String(item.nome_agente ?? ''),
             webhook_url: webhookPorAgente.get(agenteId) ?? '',
+            modo_mock: mockPorAgente.get(agenteId) ?? false,
             description: String(item.descricao ?? ''),
             monthly_price: Number(item.preco_mensal ?? 0),
             avatar_url: item.avatar_url || null,
@@ -552,6 +562,27 @@ export default function Administracao() {
     }
   }
 
+  async function toggleAgentMockMode(agent: MarketplaceAgent) {
+    if (!isPlatformAdmin) return
+    setTogglingMockId(agent.id)
+    try {
+      const result = await apiFetch<{ modo_mock: boolean; nome_agente: string }>(
+        `/api/conexoes-agentes/${agent.id}/modo-mock`,
+        { method: 'PATCH', body: { modo_mock: !agent.modo_mock } },
+      )
+      await refreshFinanceAgents()
+      notify(
+        result.modo_mock
+          ? `${result.nome_agente}: dados mockados ativados.`
+          : `${result.nome_agente}: webhook real restaurado.`,
+      )
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Erro ao alternar modo mock')
+    } finally {
+      setTogglingMockId(null)
+    }
+  }
+
   function closeAddAgentModal() {
     setIsAddAgentModalOpen(false)
     setEditingAgentId(null)
@@ -686,6 +717,8 @@ export default function Administracao() {
         agent_name: String(data.nome_agente ?? cleanName),
         description: String(data.descricao ?? cleanDescription),
         webhook_url: String(data.url_webhook ?? cleanWebhookUrl),
+        webhook_url_real: null,
+        modo_mock: false,
         monthly_price: Number(data.preco_mensal ?? 0),
         commercial_level: agentForm.commercial_level,
         category: agentForm.category || 'Geral',
@@ -936,11 +969,13 @@ export default function Administracao() {
 
                   {!agentsLoading && !agentsError && contractedAgents.length > 0 && (
                     <ul className="publish-agents-list">
-                      {contractedAgentsPagina.map((agent) => (
+                      {contractedAgentsPagina.map((agent) => {
+                        const catalogAgent = marketplaceAgents.find((item) => item.id === agent.agent_id)
+                        return (
                         <li key={agent.id} className="publish-agents-row">
                           <span
                             className="finance-contracted-avatar"
-                            style={{ background: getLevelAvatarColor(marketplaceAgents.find((item) => item.id === agent.agent_id)?.commercial_level) }}
+                            style={{ background: getLevelAvatarColor(catalogAgent?.commercial_level) }}
                             aria-hidden="true"
                           >
                             {agent.avatar_url ? <img src={agent.avatar_url} alt="" /> : getAvatarInitials(agent.agent_name)}
@@ -954,24 +989,36 @@ export default function Administracao() {
                           </div>
                           <div className="publish-agents-status">
                             <span className="publish-agents-pill publish-agents-pill-on">Publicado</span>
+                            {agent.modo_mock && (
+                              <span className="publish-agents-pill publish-agents-pill-mock">Dados mockados</span>
+                            )}
                           </div>
-                          {isAdmin && (
+                          {isAdmin && catalogAgent && (
                             <div className="publish-agent-management">
-                              <button type="button" className="publish-agents-secondary-btn" onClick={() => {
-                                const catalogAgent = marketplaceAgents.find((item) => item.id === agent.agent_id)
-                                if (catalogAgent) openEditAgentModal(catalogAgent)
-                              }}>Editar</button>
-                              <button type="button" className="publish-agents-secondary-btn" onClick={() => {
-                                const catalogAgent = marketplaceAgents.find((item) => item.id === agent.agent_id)
-                                if (catalogAgent) void testAgentWebhook(catalogAgent)
-                              }} disabled={testingWebhookId === agent.agent_id}>{testingWebhookId === agent.agent_id ? 'Testando...' : 'Testar webhook'}</button>
+                              <button type="button" className="publish-agents-secondary-btn" onClick={() => openEditAgentModal(catalogAgent)}>Editar</button>
+                              <button type="button" className="publish-agents-secondary-btn" onClick={() => void testAgentWebhook(catalogAgent)} disabled={testingWebhookId === agent.agent_id}>{testingWebhookId === agent.agent_id ? 'Testando...' : 'Testar webhook'}</button>
+                              {isPlatformAdmin && (
+                                <button
+                                  type="button"
+                                  className="publish-agents-secondary-btn publish-agents-mock-btn"
+                                  onClick={() => void toggleAgentMockMode(catalogAgent)}
+                                  disabled={togglingMockId === catalogAgent.id}
+                                >
+                                  {togglingMockId === catalogAgent.id
+                                    ? 'Salvando...'
+                                    : catalogAgent.modo_mock
+                                      ? 'Desativar dados mockados'
+                                      : 'Ativar dados mockados'}
+                                </button>
+                              )}
                               <button type="button" className="finance-agent-cancel" onClick={() => requestCancelAgent(agent)} disabled={cancellingAgentId === agent.id}>
                                 {cancellingAgentId === agent.id ? 'Removendo...' : 'Despublicar'}
                               </button>
                             </div>
                           )}
                         </li>
-                      ))}
+                        )
+                      })}
                     </ul>
                   )}
 
@@ -1066,6 +1113,9 @@ export default function Administracao() {
                               {emDesenvolvimento && (
                                 <span className="publish-agents-pill publish-agents-pill-dev">Em desenvolvimento</span>
                               )}
+                              {agent.modo_mock && (
+                                <span className="publish-agents-pill publish-agents-pill-mock">Dados mockados</span>
+                              )}
                               <span className={`publish-agents-pill ${isPublished ? 'publish-agents-pill-on' : 'publish-agents-pill-off'}`}>
                                 {isPublished ? 'Já publicado' : 'Rascunho'}
                               </span>
@@ -1076,6 +1126,20 @@ export default function Administracao() {
                                 <button type="button" className="publish-agents-secondary-btn" onClick={() => void testAgentWebhook(agent)} disabled={testingWebhookId === agent.id}>
                                   {testingWebhookId === agent.id ? 'Testando...' : 'Testar webhook'}
                                 </button>
+                                {isPlatformAdmin && (
+                                  <button
+                                    type="button"
+                                    className="publish-agents-secondary-btn publish-agents-mock-btn"
+                                    onClick={() => void toggleAgentMockMode(agent)}
+                                    disabled={togglingMockId === agent.id}
+                                  >
+                                    {togglingMockId === agent.id
+                                      ? 'Salvando...'
+                                      : agent.modo_mock
+                                        ? 'Desativar dados mockados'
+                                        : 'Ativar dados mockados'}
+                                  </button>
+                                )}
                                 {!isPublished && (
                                   emDesenvolvimento ? (
                                     <button type="button" className="publish-agents-secondary-btn" disabled title="Marque 'Disponível para instalação' em Editar antes de publicar">

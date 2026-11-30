@@ -13,3 +13,10 @@ httpx==0.28.1
 python-multipart==0.0.32
 boto3==1.35.81
 filetype==1.2.0
+# Pisos das dependências transitivas apontadas no scan de 28/09/2026.
+# A imagem de homologação já resolvia versões acima destes pisos; o pin
+# impede que um rebuild volte para anyio 4.9, ecdsa 0.9, urllib3 1.26.9 ou idna 3.9.
+anyio>=4.14.2
+ecdsa>=0.19.2
+urllib3>=2.6.0
+idna>=3.15

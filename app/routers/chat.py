@@ -26,6 +26,7 @@ from app.database import SessionLocal, engine, obter_sessao
 from app.dependencias import obter_usuario_atual
 from app.models import AgenteContratado, ConversaChat, MensagemChat, TelemetriaChat, Usuario
 from app.routers.agentes import _validar_url_webhook
+from app.servicos.agentes_demo import responder_agente_interno
 from app.servicos.audio_storage import anexo_storage, audio_storage
 from app.servicos.telemetria_chat import (
     finalizar_solicitacao,
@@ -650,7 +651,7 @@ async def _responder_webhook(
     tenant_id: UUID | None = None,
 ) -> tuple[str | None, dict[str, object] | None, str | None]:
     if url_webhook.startswith("interno://"):
-        return ("Olá! Sou o agente de custos e preços. A integração completa de IA será ativada em breve. Enquanto isso, cadastre produtos e categorias para análises detalhadas.", None, None)
+        return (responder_agente_interno(url_webhook, payload), None, None)
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"

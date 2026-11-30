@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { isHomologacaoBuild } from '../lib/ambiente'
 import './AppSidebar.css'
 
 /** Item ativo no menu — um por rota de topo (sem submenus expansíveis). */
@@ -15,6 +16,9 @@ export type SidebarActiveItem =
   | 'armazenamento'
   | 'configuracoes'
   | 'perfil'
+
+/** Painel administrativo externo — por enquanto só no menu da homologação. */
+const URL_AREA_ADMINISTRATIVA = 'https://painel.luxbrain.com.br/'
 
 type AppSidebarProps = {
   active: SidebarActiveItem
@@ -103,6 +107,26 @@ export default function AppSidebar({ active }: AppSidebarProps) {
             >
               <MenuIcon name="financeiro" /> Financeiro
             </button>
+            {isHomologacaoBuild && (
+              <a
+                className="dashboard-menu-item dashboard-menu-item-external"
+                href={URL_AREA_ADMINISTRATIVA}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abre o painel administrativo em uma nova aba"
+                onClick={() => window.dispatchEvent(new Event('luxbrain:sidebar-close'))}
+              >
+                <svg className="dashboard-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="14" rx="2" />
+                  <path d="M3 9h18M8 21h8M12 18v3" />
+                </svg>
+                Área administrativa
+                <svg className="dashboard-menu-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                </svg>
+                <span className="sr-only"> (abre em nova aba)</span>
+              </a>
+            )}
             {user?.platformAdmin && (
               <>
                 <button

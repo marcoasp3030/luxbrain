@@ -40,6 +40,7 @@ tsconfig.tsbuildinfo
 test-results/
 playwright-report/
 blob-report/
+.pw-tmp/
 
 # Capacitor (se for usar no futuro)
 android/

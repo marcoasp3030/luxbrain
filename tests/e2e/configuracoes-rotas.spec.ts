@@ -53,6 +53,7 @@ const ABAS: Array<{ path: string; titulo: string }> = [
   { path: '/configuracoes/email-smtp', titulo: 'E-mail e SMTP' },
   { path: '/configuracoes/recaptcha', titulo: 'reCAPTCHA' },
   { path: '/configuracoes/redes-sociais', titulo: 'Redes sociais' },
+  { path: '/configuracoes/token', titulo: 'Token' },
   { path: '/configuracoes/documentacao', titulo: 'Documentação' },
 ]
 

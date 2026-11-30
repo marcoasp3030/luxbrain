@@ -182,6 +182,12 @@ function App() {
           }
         />
         <Route
+          path="/configuracoes/token"
+          element={
+            <ProtectedRoute><PlatformAdminRoute><Configuracoes /></PlatformAdminRoute></ProtectedRoute>
+          }
+        />
+        <Route
           path="/configuracoes/documentacao"
           element={
             <ProtectedRoute><PlatformAdminRoute><Configuracoes /></PlatformAdminRoute></ProtectedRoute>

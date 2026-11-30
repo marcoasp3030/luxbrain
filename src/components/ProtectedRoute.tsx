@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import ExperienciaHomologacao from './homologacao/ExperienciaHomologacao'
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading, precisaAceitarPolitica } = useAuth()
@@ -21,5 +22,10 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     return <Navigate to="/aceitar-politica" replace />
   }
 
-  return <>{children}</>
+  return (
+    <>
+      {children}
+      <ExperienciaHomologacao />
+    </>
+  )
 }

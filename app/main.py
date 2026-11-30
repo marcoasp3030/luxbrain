@@ -9,8 +9,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.config import JWT_SECRET_PADRAO, obter_configuracoes
 from app.database import SessionLocal
-from app.routers import agentes, armazenamento, auth, chat, configuracoes, dashboard, empresas, status, usuarios
-from app.seed import garantir_admin_inicial, garantir_agente_custos_inicial
+from app.routers import agentes, armazenamento, arquivos_api, auth, chat, configuracoes, dashboard, empresas, homologacao, status, usuarios
+from app.seed import garantir_admin_inicial, garantir_agente_custos_inicial, garantir_agentes_demo_homologacao
 from app.routers.configuracoes import garantir_tabela_configuracoes
 from app.routers.agentes import garantir_coluna_categoria_agentes
 from app.routers.auth import garantir_colunas_aceite_politica, garantir_coluna_senha_alterada_em
@@ -18,6 +18,7 @@ from app.routers.usuarios import garantir_papel_colaborador
 from app.servicos.multitenancy import garantir_estrutura_multitenant
 from app.servicos.rate_limit import limitador_global_ip, obter_ip_cliente
 from app.servicos.telemetria_chat import garantir_estrutura_telemetria_chat
+from app.servicos.arquivos_api import garantir_estrutura_arquivos_api
 
 # Caminhos fora do limite genérico: health check (monitoramento externo pode
 # bater com frequência) e downloads assinados por HMAC (áudio/anexo do chat),
@@ -125,6 +126,12 @@ async def lifespan(_app: FastAPI):
         raise
 
     try:
+        garantir_estrutura_arquivos_api()
+    except Exception as exc:
+        print(f"[arquivos] falha ao garantir estrutura da API de arquivos: {exc}")
+        raise
+
+    try:
         garantir_tabela_configuracoes()
     except Exception as exc:
         print(f"[config] falha ao garantir tabela configuracoes_sistema: {exc}")
@@ -153,6 +160,7 @@ async def lifespan(_app: FastAPI):
     try:
         garantir_admin_inicial(sessao)
         garantir_agente_custos_inicial(sessao)
+        garantir_agentes_demo_homologacao(sessao)
     except Exception as exc:
         print(f"[seed] falha no seed inicial: {exc}")
     finally:
@@ -193,3 +201,6 @@ app.include_router(configuracoes.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(empresas.router, prefix="/api")
 app.include_router(armazenamento.router, prefix="/api")
+app.include_router(homologacao.router, prefix="/api")
+app.include_router(arquivos_api.router, prefix="/api")
+app.include_router(arquivos_api.router_tokens, prefix="/api")

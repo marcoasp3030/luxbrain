@@ -69,6 +69,110 @@ const AGENTS: Record<string, AgentProfile> = {
       'Calcular margem por item ou categoria',
     ],
   },
+  'assistente-de-atendimento': {
+    name: 'Assistente de Atendimento',
+    greeting: 'Oi, {userName}!\nComo está a fila hoje — quer o panorama ou um chamado específico?',
+    section1Title: 'Por onde começamos?',
+    actions: [
+      { label: 'Fila de chamados', desc: 'O que está aberto agora' },
+      { label: 'SLA do mês', desc: 'Quanto estamos batendo o prazo' },
+      { label: 'Cliente ACME', desc: 'Status do T-1042' },
+      { label: 'Prioridade do dia', desc: 'O que precisa de ação agora' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Chamados abertos', 'SLA', 'ACME'],
+  },
+  'analista-financeiro': {
+    name: 'Analista Financeiro',
+    greeting: 'Oi, {userName}!\nQuer o fechamento do mês, as despesas ou a carteira em atraso?',
+    section1Title: 'O que você precisa ver?',
+    actions: [
+      { label: 'Resultado do mês', desc: 'Receita, despesa e margem' },
+      { label: 'Despesas', desc: 'Folha, fornecedores e o restante' },
+      { label: 'Inadimplência', desc: 'Quem está em atraso' },
+      { label: 'Margem', desc: 'Como fechou setembro' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Resultado do mês', 'Inadimplência', 'Despesas'],
+  },
+  'assistente-de-rh': {
+    name: 'Assistente de RH',
+    greeting: 'Oi, {userName}!\nPosso te atualizar do quadro, das vagas ou das férias.',
+    section1Title: 'Como posso te ajudar?',
+    actions: [
+      { label: 'Quadro atual', desc: 'Headcount e turnover' },
+      { label: 'Vagas abertas', desc: 'O que ainda não fechou' },
+      { label: 'Próximas férias', desc: 'Quem sai nas próximas semanas' },
+      { label: 'Prioridade de contratação', desc: 'Onde o time está mais apertado' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Vagas', 'Férias', 'Quadro'],
+  },
+  'especialista-em-vendas': {
+    name: 'Especialista em Vendas',
+    greeting: 'Oi, {userName}!\nQuer o funil, a conversão ou a conta da Indústria Gama?',
+    section1Title: 'O que há no comercial?',
+    actions: [
+      { label: 'Pipeline', desc: 'Funil e valores por fase' },
+      { label: 'Conversão', desc: 'Taxa e ticket do trimestre' },
+      { label: 'Indústria Gama', desc: 'Proposta de R$ 340 mil' },
+      { label: 'Próximo passo', desc: 'Onde vale insistir esta semana' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Funil', 'Conversão', 'Indústria Gama'],
+  },
+  'assistente-de-advocacia': {
+    name: 'Assistente de Advocacia',
+    greeting: 'Oi, {userName}!\nPosso consultar clientes, processos, prazos ou a carteira por advogado.',
+    section1Title: 'Por onde começamos?',
+    actions: [
+      { label: 'Clientes', desc: 'Carteira e contatos ativos' },
+      { label: 'Processos', desc: 'Andamento recente' },
+      { label: 'Prazos', desc: 'Audiências e vencimentos' },
+      { label: 'Carteira por advogado', desc: 'Distribuição de casos' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Clientes', 'Processos', 'Prazos'],
+  },
+  'assistente-de-pedidos': {
+    name: 'Assistente de Pedidos',
+    greeting: 'Oi, {userName}!\nQuer o panorama do dia, entregas atrasadas ou rastrear um pedido?',
+    section1Title: 'O que você precisa?',
+    actions: [
+      { label: 'Pedidos do dia', desc: 'Fila e status atual' },
+      { label: 'Atrasados', desc: 'Pendências críticas' },
+      { label: 'Separação', desc: 'Expedição em andamento' },
+      { label: 'Rastrear', desc: 'Consulta por número PED-' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Pedidos do dia', 'Atrasados', 'Rastrear PED-8841'],
+  },
+  'assistente-de-vendas-varejo': {
+    name: 'Assistente de Vendas Varejo',
+    greeting: 'Oi, {userName}!\nConsulto catálogo, monto orçamentos e acompanho oportunidades no funil.',
+    section1Title: 'Como posso ajudar nas vendas?',
+    actions: [
+      { label: 'Catálogo', desc: 'Produtos e disponibilidade' },
+      { label: 'Orçamento', desc: 'Montar proposta rápida' },
+      { label: 'Condições', desc: 'Prazo, desconto e frete' },
+      { label: 'Oportunidades', desc: 'Funil do varejo' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Catálogo', 'Orçamento', 'Oportunidades'],
+  },
+  'analista-de-ti': {
+    name: 'Analista de TI',
+    greeting: 'Oi, {userName}!\nOs serviços estão estáveis. Quer incidentes, backup ou a VPN da filial?',
+    section1Title: 'O que posso consultar?',
+    actions: [
+      { label: 'Disponibilidade', desc: 'Uptime do mês' },
+      { label: 'Incidentes', desc: 'O que ainda está aberto' },
+      { label: 'Backup', desc: 'Última janela da madrugada' },
+      { label: 'VPN da filial', desc: 'INC-331 em andamento' },
+    ],
+    insightsTitle: 'Perguntas rápidas',
+    insightItems: ['Incidentes', 'Backup', 'Uptime'],
+  },
 }
 
 const DEFAULT_AGENT_PROFILE: AgentProfile = {
@@ -214,7 +318,55 @@ function toAgentSlug(value: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+const PERGUNTAS_AGENTES_INTERNOS: Record<string, PredefinedQuestion[]> = {
+  'assistente-de-atendimento': [
+    { id: 'd-at-1', label: 'Fila de chamados', question: 'Quais chamados estão abertos agora?' },
+    { id: 'd-at-2', label: 'SLA do mês', question: 'Como está o SLA deste mês?' },
+    { id: 'd-at-3', label: 'Cliente ACME', question: 'Qual o status do chamado T-1042 da ACME?' },
+  ],
+  'analista-financeiro': [
+    { id: 'd-fi-1', label: 'Resultado', question: 'Como fechou a receita, a despesa e o resultado do mês?' },
+    { id: 'd-fi-2', label: 'Despesas', question: 'Pode detalhar as despesas do mês?' },
+    { id: 'd-fi-3', label: 'Inadimplência', question: 'Como está a inadimplência da carteira?' },
+  ],
+  'assistente-de-rh': [
+    { id: 'd-rh-1', label: 'Quadro', question: 'Qual o quadro atual de pessoas?' },
+    { id: 'd-rh-2', label: 'Vagas', question: 'Quais vagas estão abertas?' },
+    { id: 'd-rh-3', label: 'Férias', question: 'Quem sai de férias nas próximas semanas?' },
+  ],
+  'especialista-em-vendas': [
+    { id: 'd-ve-1', label: 'Pipeline', question: 'Como está o funil de vendas?' },
+    { id: 'd-ve-2', label: 'Conversão', question: 'Qual a taxa de conversão do trimestre?' },
+    { id: 'd-ve-3', label: 'Indústria Gama', question: 'Como está a oportunidade da Indústria Gama?' },
+  ],
+  'analista-de-ti': [
+    { id: 'd-ti-1', label: 'Incidentes', question: 'Quais incidentes de TI estão abertos?' },
+    { id: 'd-ti-2', label: 'Backup', question: 'O backup da madrugada rodou?' },
+    { id: 'd-ti-3', label: 'Uptime', question: 'Qual o uptime do mês?' },
+  ],
+}
+
+const SLUG_AGENTE_INTERNO: Record<string, string> = {
+  'demo-atendimento': 'assistente-de-atendimento',
+  'demo-financeiro': 'analista-financeiro',
+  'demo-rh': 'assistente-de-rh',
+  'demo-vendas': 'especialista-em-vendas',
+  'demo-ti': 'analista-de-ti',
+  'demo-advocacia': 'assistente-de-advocacia',
+  'demo-pedidos': 'assistente-de-pedidos',
+  'demo-vendas-varejo': 'assistente-de-vendas-varejo',
+}
+
+function slugAgenteInterno(value: string): string {
+  const normalizado = value.trim().toLowerCase()
+  return SLUG_AGENTE_INTERNO[normalizado] ?? normalizado
+}
+
 function getDefaultPredefinedQuestions(agentSlug: string, agentName?: string): PredefinedQuestion[] {
+  const slug = slugAgenteInterno(agentSlug)
+  if (PERGUNTAS_AGENTES_INTERNOS[slug]) {
+    return PERGUNTAS_AGENTES_INTERNOS[slug]
+  }
   const normalizedName = (agentName || '').toLowerCase()
   const isCostAgent =
     agentSlug === 'especialista-custos-precos' ||
@@ -354,7 +506,7 @@ export default function AgenteChat() {
   const questionDialogRef = useDialogFocus<HTMLDivElement>(isQuestionModalOpen, closeQuestionModal)
   const clearDialogRef = useDialogFocus<HTMLDivElement>(isClearModalOpen, closeClearModal)
 
-  const agentKey = (nome?.trim() || 'especialista-custos-precos').toLowerCase()
+  const agentKey = slugAgenteInterno(nome?.trim() || 'especialista-custos-precos')
   const agent = AGENTS[agentKey] ?? DEFAULT_AGENT_PROFILE
   const routeAgentSlug = (nome?.trim() || '').toLowerCase()
   const locationState = (location.state as AgenteChatLocationState | null) ?? null

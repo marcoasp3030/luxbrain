@@ -454,3 +454,105 @@
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: nowrap;
 }
+
+/* Aba Token (API de arquivos) — ver src/components/ConfigTokensArquivos.tsx */
+.config-token-novo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #f1c27d;
+  border-radius: 12px;
+  background: #fff8ec;
+  color: var(--purple-900);
+}
+
+.config-token-novo p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--purple-900-rgb) / 0.78);
+}
+
+.config-token-novo .config-link-btn {
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+.config-token-novo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.config-token-novo-linha input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgb(var(--purple-900-rgb) / 0.2);
+  border-radius: 10px;
+  background: #fff;
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.config-token-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.config-token-status-ativo {
+  color: #0d7a5c;
+  background: #e3f5ee;
+}
+
+.config-token-status-revogado {
+  color: #b42318;
+  background: #fdecea;
+}
+
+.config-token-confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.config-token-revogar,
+.config-token-cancelar {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.config-token-revogar {
+  border: 1px solid #b42318;
+  color: #b42318;
+  background: #fff;
+}
+
+.config-token-revogar:hover:not(:disabled) {
+  color: #fff;
+  background: #b42318;
+}
+
+.config-token-cancelar {
+  border: 1px solid rgb(var(--purple-900-rgb) / 0.2);
+  color: rgb(var(--purple-900-rgb) / 0.85);
+  background: #fff;
+}
+
+.config-token-revogar:disabled,
+.config-token-cancelar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

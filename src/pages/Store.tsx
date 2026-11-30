@@ -9,6 +9,7 @@ import AppSidebar from '../components/AppSidebar'
 import AppHamburger from '../components/AppHamburger'
 import AppPageHeader from '../components/AppPageHeader'
 import { useResponsiveSidebar } from '../components/pageChrome'
+import StoreDetalheAgente from './StoreDetalheAgente'
 import './Store.css'
 
 type ItemCatalogo = {
@@ -26,6 +27,25 @@ type ItemCatalogo = {
 
 const AGENTES_POR_PAGINA = 12
 const NIVEIS_COMERCIAIS = ['Assistente', 'Analista', 'Especialista'] as const
+const AVISE_ME_KEY = 'luxbrain_store_avise_me'
+
+type FiltroStatus = 'todos' | 'disponiveis' | 'em_breve'
+type Ordenacao = 'relevancia' | 'az' | 'za' | 'nivel'
+
+function lerInteresses(): Set<string> {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(AVISE_ME_KEY) || '[]')
+    return new Set(Array.isArray(bruto) ? bruto.filter((x) => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function renderNegrito(texto: string) {
+  return texto.split(/(\*\*[^*]+\*\*)/g).map((parte, i) =>
+    parte.startsWith('**') && parte.endsWith('**') ? <strong key={i}>{parte.slice(2, -2)}</strong> : parte,
+  )
+}
 
 function formatCurrencyBRL(value: number): string {
   return new Intl.NumberFormat('pt-BR', {
@@ -84,6 +104,11 @@ export default function Store() {
   const [nivel, setNivel] = useState<'todos' | ItemCatalogo['nivel_comercial']>('todos')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [pendingInstall, setPendingInstall] = useState<ItemCatalogo | null>(null)
+  const [filtroStatus, setFiltroStatus] = useState<FiltroStatus>('todos')
+  const [todasCategorias, setTodasCategorias] = useState(false)
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>('relevancia')
+  const [detalhe, setDetalhe] = useState<ItemCatalogo | null>(null)
+  const [interesses, setInteresses] = useState<Set<string>>(lerInteresses)
   const installDialogRef = useDialogFocus<HTMLDivElement>(Boolean(pendingInstall), () => setPendingInstall(null))
 
   async function carregarCatalogo() {
@@ -122,6 +147,8 @@ export default function Store() {
     return itens.filter((item) => {
       if (categoria !== 'todas' && (item.categoria || 'Geral') !== categoria) return false
       if (nivel !== 'todos' && (item.nivel_comercial || nivelAgente(item.nome_agente)) !== nivel) return false
+      if (filtroStatus === 'disponiveis' && item.status === 'em_desenvolvimento') return false
+      if (filtroStatus === 'em_breve' && item.status !== 'em_desenvolvimento') return false
       if (!termo) return true
       return (
         item.nome_agente.toLowerCase().includes(termo) ||
@@ -129,16 +156,68 @@ export default function Store() {
         (item.categoria || '').toLowerCase().includes(termo)
       )
     })
-  }, [itens, busca, categoria, nivel])
+  }, [itens, busca, categoria, nivel, filtroStatus])
 
   const instalados = filtrados.filter((item) => item.instalado)
-  const disponiveis = filtrados.filter((item) => !item.instalado)
+  const disponiveis = useMemo(() => {
+    const ordemNivel = { Assistente: 0, Analista: 1, Especialista: 2 } as const
+    const lista = filtrados.filter((item) => !item.instalado)
+    const porNome = (a: ItemCatalogo, b: ItemCatalogo) => a.nome_agente.localeCompare(b.nome_agente, 'pt-BR')
+    return [...lista].sort((a, b) => {
+      if (ordenacao === 'az') return porNome(a, b)
+      if (ordenacao === 'za') return porNome(b, a)
+      if (ordenacao === 'nivel') {
+        const d = ordemNivel[a.nivel_comercial || 'Assistente'] - ordemNivel[b.nivel_comercial || 'Assistente']
+        return d || porNome(a, b)
+      }
+      // relevância: disponíveis para contratar primeiro, depois "em breve"
+      const d = Number(a.status === 'em_desenvolvimento') - Number(b.status === 'em_desenvolvimento')
+      return d || porNome(a, b)
+    })
+  }, [filtrados, ordenacao])
+
+  const contagemCategoria = useMemo(() => {
+    const mapa = new Map<string, number>()
+    for (const item of itens) mapa.set(item.categoria || 'Geral', (mapa.get(item.categoria || 'Geral') ?? 0) + 1)
+    return mapa
+  }, [itens])
+  const CATEGORIAS_VISIVEIS = 10
+  const categoriasOrdenadas = [...categoriasDisponiveis].sort(
+    (a, b) => (contagemCategoria.get(b) ?? 0) - (contagemCategoria.get(a) ?? 0) || a.localeCompare(b, 'pt-BR'),
+  )
+  const categoriasMostradas = todasCategorias
+    ? categoriasOrdenadas
+    : categoriasOrdenadas
+        .slice(0, CATEGORIAS_VISIVEIS)
+        .concat(categoria !== 'todas' && !categoriasOrdenadas.slice(0, CATEGORIAS_VISIVEIS).includes(categoria) ? [categoria] : [])
+  const categoriasOcultas = categoriasOrdenadas.length - categoriasMostradas.length
+  const totalDisponiveis = itens.filter((i) => i.status !== 'em_desenvolvimento').length
+  const totalEmBreve = itens.length - totalDisponiveis
+
+  function alternarInteresse(item: ItemCatalogo) {
+    setInteresses((atual) => {
+      const novo = new Set(atual)
+      if (novo.has(item.id)) {
+        novo.delete(item.id)
+        notify(`Você não será mais avisado sobre ${item.nome_agente}.`)
+      } else {
+        novo.add(item.id)
+        notify(`Pronto! Vamos te avisar quando ${item.nome_agente} for lançado.`, 'success')
+      }
+      try {
+        localStorage.setItem(AVISE_ME_KEY, JSON.stringify([...novo]))
+      } catch {
+        /* sem armazenamento: vale só nesta visita */
+      }
+      return novo
+    })
+  }
 
   const totalPaginas = Math.max(1, Math.ceil(disponiveis.length / AGENTES_POR_PAGINA))
 
   useEffect(() => {
     setPaginaAtual(1)
-  }, [busca, categoria, nivel])
+  }, [busca, categoria, nivel, filtroStatus, ordenacao])
 
   useEffect(() => {
     setPaginaAtual((atual) => Math.min(atual, totalPaginas))
@@ -231,6 +310,8 @@ export default function Store() {
               <p>Agentes prontos para acelerar rotinas, análises e decisões — sem depender de um projeto de TI.</p>
               <div className="store-hero-stats" aria-label="Resumo da AI Store">
                 <span><strong>{itens.length}</strong> agentes no catálogo</span>
+                <span><strong>{totalDisponiveis}</strong> disponíveis agora</span>
+                <span><strong>{totalEmBreve}</strong> em breve</span>
                 <span><strong>{itens.filter((item) => item.instalado).length}</strong> ativos na sua empresa</span>
               </div>
             </div>
@@ -251,9 +332,21 @@ export default function Store() {
               <span className="store-filter-label">Categoria</span>
               <div className="store-categories" aria-label="Filtrar por categoria">
                 <button type="button" className={categoria === 'todas' ? 'is-active' : ''} onClick={() => setCategoria('todas')}>Todas</button>
-                {categoriasDisponiveis.map((cat) => (
-                  <button key={cat} type="button" className={categoria === cat ? 'is-active' : ''} onClick={() => setCategoria(cat)}>{cat}</button>
+                {categoriasMostradas.map((cat) => (
+                  <button key={cat} type="button" className={categoria === cat ? 'is-active' : ''} onClick={() => setCategoria(cat)}>
+                    {cat} <span className="store-chip-count">{contagemCategoria.get(cat) ?? 0}</span>
+                  </button>
                 ))}
+                {(categoriasOcultas > 0 || todasCategorias) && categoriasOrdenadas.length > CATEGORIAS_VISIVEIS && (
+                  <button
+                    type="button"
+                    className="store-more-cats"
+                    aria-expanded={todasCategorias}
+                    onClick={() => setTodasCategorias((v) => !v)}
+                  >
+                    {todasCategorias ? 'Mostrar menos' : `+ ${categoriasOcultas} categorias`}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -272,6 +365,53 @@ export default function Store() {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="store-filter-row">
+              <div className="store-filter-group">
+                <span className="store-filter-label">Disponibilidade</span>
+                <div className="store-segmented" role="radiogroup" aria-label="Filtrar por disponibilidade">
+                  {([
+                    ['todos', 'Todos', itens.length],
+                    ['disponiveis', 'Disponíveis', totalDisponiveis],
+                    ['em_breve', 'Em breve', totalEmBreve],
+                  ] as const).map(([valor, rotulo, qtd]) => (
+                    <button
+                      key={valor}
+                      type="button"
+                      role="radio"
+                      aria-checked={filtroStatus === valor}
+                      className={filtroStatus === valor ? 'is-active' : ''}
+                      onClick={() => setFiltroStatus(valor)}
+                    >
+                      {rotulo} <span className="store-chip-count">{qtd}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="store-filter-group store-sort">
+                <span className="store-filter-label">Ordenar por</span>
+                <select value={ordenacao} onChange={(e) => setOrdenacao(e.target.value as Ordenacao)}>
+                  <option value="relevancia">Disponíveis primeiro</option>
+                  <option value="az">Nome (A–Z)</option>
+                  <option value="za">Nome (Z–A)</option>
+                  <option value="nivel">Nível comercial</option>
+                </select>
+              </label>
+              {(busca || categoria !== 'todas' || nivel !== 'todos' || filtroStatus !== 'todos') && (
+                <button
+                  type="button"
+                  className="store-clear-filters"
+                  onClick={() => {
+                    setBusca('')
+                    setCategoria('todas')
+                    setNivel('todos')
+                    setFiltroStatus('todos')
+                  }}
+                >
+                  Limpar filtros
+                </button>
+              )}
             </div>
           </section>
 
@@ -330,7 +470,19 @@ export default function Store() {
                   const emDesenvolvimento = item.status === 'em_desenvolvimento'
                   const nivel = item.nivel_comercial || nivelAgente(item.nome_agente)
                   return (
-                  <article key={item.id} className={`store-catalog-card${emDesenvolvimento ? ' store-catalog-card-dev' : ''}`}>
+                  <article
+                    key={item.id}
+                    className={`store-catalog-card store-catalog-card-clickable${emDesenvolvimento ? ' store-catalog-card-dev' : ''}`}
+                    tabIndex={0}
+                    aria-label={`Ver detalhes de ${item.nome_agente}`}
+                    onClick={() => setDetalhe(item)}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault()
+                        setDetalhe(item)
+                      }
+                    }}
+                  >
                     <div className="store-catalog-top">
                       <div className="store-avatar" style={{ background: getLevelAvatarColor(nivel) }} aria-hidden="true">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : iniciais(item.nome_agente)}</div>
                       <span className={`store-tier store-tier-${nivel.toLowerCase()}`}>{nivel}</span>
@@ -341,9 +493,20 @@ export default function Store() {
                       {emDesenvolvimento && <span className="store-dev-badge">Em desenvolvimento</span>}
                     </div>
                     <p>{item.descricao || 'Sem descrição.'}</p>
-                    <div className="store-catalog-foot">
+                    <span className="store-card-more" aria-hidden="true">Ver detalhes e prévia →</span>
+                    <div className="store-catalog-foot" onClick={(e) => e.stopPropagation()}>
                       {emDesenvolvimento ? (
-                        <span className="store-dev-note">Em breve disponível</span>
+                        <>
+                          <span className="store-dev-note">Em breve disponível</span>
+                          <button
+                            type="button"
+                            className={`store-btn-notify${interesses.has(item.id) ? ' is-on' : ''}`}
+                            aria-pressed={interesses.has(item.id)}
+                            onClick={() => alternarInteresse(item)}
+                          >
+                            {interesses.has(item.id) ? '✓ Avisaremos' : '🔔 Avise-me'}
+                          </button>
+                        </>
                       ) : (
                         <>
                           <span className="store-catalog-price">{formatCurrencyBRL(item.preco_mensal)}<small>/mês</small></span>
@@ -407,6 +570,27 @@ export default function Store() {
                 </nav>
               )}
             </section>
+          )}
+
+          {detalhe && (
+            <StoreDetalheAgente
+              key={detalhe.id}
+              item={detalhe}
+              avatar={detalhe.avatar_url ? <img src={detalhe.avatar_url} alt="" /> : iniciais(detalhe.nome_agente)}
+              corAvatar={getLevelAvatarColor(detalhe.nivel_comercial)}
+              preco={formatCurrencyBRL(detalhe.preco_mensal)}
+              isAdmin={isAdmin}
+              interessado={interesses.has(detalhe.id)}
+              onFechar={() => setDetalhe(null)}
+              onContratar={() => {
+                const item = detalhe
+                setDetalhe(null)
+                requestInstall(item)
+              }}
+              onAbrirConversa={() => usarAgente(detalhe)}
+              onAlternarInteresse={() => alternarInteresse(detalhe)}
+              renderTexto={renderNegrito}
+            />
           )}
 
           {pendingInstall && (

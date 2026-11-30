@@ -130,3 +130,10 @@
 .dashboard-menu-item-active .dashboard-menu-icon { color: var(--gold-500); opacity: 1; }
 .dashboard-sidebar-foot { margin-top: auto; padding: 18px 6px 0; border-top: 1px solid rgb(255 255 255 / 9%); color: var(--purple-300); font-size: var(--font-size-compact); line-height: 1.5; letter-spacing: .05em; }
 .dashboard-sidebar-foot span { color: var(--gold-500); font-weight: 600; }
+
+/* Link externo (Área administrativa — homologação) */
+a.dashboard-menu-item, a.dashboard-menu-item:hover, a.dashboard-menu-item:focus, a.dashboard-menu-item:visited { text-decoration: none; box-sizing: border-box; }
+.dashboard-menu-item-external .dashboard-menu-external { width: 13px; height: 13px; margin-left: auto; opacity: .55; transition: opacity .15s ease, transform .15s ease; }
+.dashboard-menu-item-external:hover .dashboard-menu-external,
+.dashboard-menu-item-external:focus-visible .dashboard-menu-external { opacity: 1; transform: translate(1px, -1px); }
+.dashboard-menu-item-external .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -17,8 +17,15 @@ from app.database import engine, obter_sessao
 from app.dependencias import exigir_admin, exigir_admin_plataforma, obter_usuario_atual
 from app.models import AgenteContratado, ConexaoAgente, Usuario
 from app.routers.configuracoes import obter_precos
+from app.servicos.agentes_demo import (
+    CHAVE_DEMO_POR_NOME,
+    NOMES_CATALOGO_DEMO,
+    responder_agente_interno,
+    url_webhook_demo,
+)
 from app.schemas.agentes import (
     AgenteContratadoDetalhe,
+    AlternarModoMockRequisicao,
     AtualizarAvatarAgenteRequisicao,
     AtualizarConexaoAgenteRequisicao,
     AgenteContratadoResposta,
@@ -99,6 +106,57 @@ def garantir_coluna_categoria_agentes() -> None:
                 """
             )
         )
+        conexao.execute(
+            text(
+                """
+                ALTER TABLE conexoes_agentes
+                  ADD COLUMN IF NOT EXISTS url_webhook_real TEXT;
+                ALTER TABLE conexoes_agentes
+                  ADD COLUMN IF NOT EXISTS modo_mock BOOLEAN NOT NULL DEFAULT false;
+                ALTER TABLE agentes_contratados
+                  ADD COLUMN IF NOT EXISTS url_webhook_real TEXT;
+                ALTER TABLE agentes_contratados
+                  ADD COLUMN IF NOT EXISTS modo_mock BOOLEAN NOT NULL DEFAULT false;
+                """
+            )
+        )
+
+
+def _sincronizar_webhook_contratados(sessao: Session, conexao: ConexaoAgente) -> None:
+    sessao.execute(
+        update(AgenteContratado)
+        .where(AgenteContratado.agente_id == conexao.id)
+        .values(
+            url_webhook=conexao.url_webhook,
+            url_webhook_real=conexao.url_webhook_real,
+            modo_mock=conexao.modo_mock,
+            nome_agente=conexao.nome_agente,
+            descricao=conexao.descricao,
+        )
+    )
+
+
+def aplicar_modo_mock(sessao: Session, conexao: ConexaoAgente, modo_mock: bool) -> None:
+    if modo_mock:
+        chave = CHAVE_DEMO_POR_NOME.get(conexao.nome_agente)
+        if not chave:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Este agente não possui roteiro mockado configurado.",
+            )
+        if conexao.url_webhook.startswith("https://") and not conexao.url_webhook_real:
+            conexao.url_webhook_real = conexao.url_webhook
+        conexao.url_webhook = url_webhook_demo(chave)
+        conexao.modo_mock = True
+    else:
+        if not conexao.url_webhook_real:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Webhook real não configurado para este agente.",
+            )
+        conexao.url_webhook = conexao.url_webhook_real
+        conexao.modo_mock = False
+    _sincronizar_webhook_contratados(sessao, conexao)
 
 
 def _normalizar_categoria(valor: str | None) -> str:
@@ -219,6 +277,8 @@ def listar_conexoes(
             "nivel_comercial": getattr(c, "nivel_comercial", None) or "Assistente",
             "avatar_url": getattr(c, "avatar_url", None),
             "url_webhook": c.url_webhook,
+            "url_webhook_real": getattr(c, "url_webhook_real", None),
+            "modo_mock": bool(getattr(c, "modo_mock", False)),
             "preco_mensal": _preco_nivel(sessao, getattr(c, "nivel_comercial", None) or "Assistente"),
             "status": getattr(c, "status", None) or "ativo",
             "criado_em": c.criado_em.isoformat() if c.criado_em else None,
@@ -242,6 +302,22 @@ def catalogo_store(
     instalados_por_conexao = {str(c.agente_id): str(c.id) for c in contratados}
 
     conexoes = sessao.scalars(select(ConexaoAgente).order_by(ConexaoAgente.nome_agente.asc())).all()
+    if (config.ambiente or "").strip().lower() == "homologacao":
+        # Homologação: agentes publicados + catálogo mock (inclusive "em desenvolvimento").
+        # Conexões não-mock fora de "ativo" (cópias da produção com webhook real) ficam
+        # de fora, e cada nome aparece uma vez só.
+        vistos: set[str] = set()
+        filtradas = []
+        for c in sorted(conexoes, key=lambda c: (getattr(c, "status", "ativo") != "ativo", not c.modo_mock)):
+            status_c = getattr(c, "status", None) or "ativo"
+            if status_c != "ativo" and not c.modo_mock:
+                continue
+            chave = c.nome_agente.strip().casefold()
+            if chave in vistos:
+                continue
+            vistos.add(chave)
+            filtradas.append(c)
+        conexoes = sorted(filtradas, key=lambda c: c.nome_agente.casefold())
     return [
         {
             "id": str(c.id),
@@ -291,6 +367,33 @@ def atualizar_conexao_agente(
         "status": conexao.status, "preco_mensal": _preco_nivel(sessao, conexao.nivel_comercial)}
 
 
+@router.patch("/conexoes-agentes/{agente_id}/modo-mock")
+def alternar_modo_mock_agente(
+    agente_id: UUID,
+    dados: AlternarModoMockRequisicao,
+    admin: Usuario = Depends(exigir_admin_plataforma),
+    sessao: Session = Depends(obter_sessao),
+) -> dict:
+    if (config.ambiente or "").strip().lower() != "homologacao":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Alternância de mock disponível apenas na homologação.",
+        )
+    conexao = sessao.get(ConexaoAgente, agente_id)
+    if not conexao:
+        raise HTTPException(status_code=404, detail="Agente não encontrado")
+    aplicar_modo_mock(sessao, conexao, dados.modo_mock)
+    sessao.commit()
+    sessao.refresh(conexao)
+    return {
+        "id": str(conexao.id),
+        "nome_agente": conexao.nome_agente,
+        "url_webhook": conexao.url_webhook,
+        "url_webhook_real": conexao.url_webhook_real,
+        "modo_mock": conexao.modo_mock,
+    }
+
+
 @router.post("/conexoes-agentes/{agente_id}/testar-webhook")
 async def testar_webhook_agente(
     agente_id: UUID,
@@ -302,7 +405,8 @@ async def testar_webhook_agente(
         raise HTTPException(status_code=404, detail="Agente não encontrado")
     url = _validar_url_webhook(conexao.url_webhook)
     if url.startswith("interno://"):
-        return {"sucesso": True, "status_http": 200, "duracao_ms": 0, "resposta": "Agente interno disponível."}
+        previa = responder_agente_interno(url, {"message": "Teste de conexão."})[:500]
+        return {"sucesso": True, "status_http": 200, "duracao_ms": 0, "resposta": previa}
     payload = {"conversation_id": f"test_{uuid4()}", "user_id": str(admin.id),
         "user_name": admin.nome_completo, "tenant_id": str(admin.empresa_id),
         "agent_id": str(conexao.id), "message_id": f"test_{uuid4()}", "type": "text",
@@ -476,6 +580,8 @@ def contratar_agente(
         agente_id=conexao.id,
         nome_agente=conexao.nome_agente,
         url_webhook=conexao.url_webhook,
+        url_webhook_real=getattr(conexao, "url_webhook_real", None),
+        modo_mock=bool(getattr(conexao, "modo_mock", False)),
         descricao=conexao.descricao,
         avatar_url=conexao.avatar_url,
         preco_mensal=_preco_nivel(sessao, getattr(conexao, "nivel_comercial", None) or "Assistente"),

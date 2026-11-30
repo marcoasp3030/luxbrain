@@ -64,6 +64,10 @@ class ContratarAgenteRequisicao(BaseModel):
     agente_id: UUID
 
 
+class AlternarModoMockRequisicao(BaseModel):
+    modo_mock: bool
+
+
 class PublicarAgenteRequisicao(BaseModel):
     """Cria no catálogo e já publica na página Agentes (agentes_contratados)."""
 

@@ -1,0 +1,675 @@
+.lux-dock {
+  position: fixed;
+  right: 26px;
+  bottom: 22px;
+  z-index: 9000;
+  width: min(336px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity 600ms ease, transform 900ms cubic-bezier(0.22, 0.7, 0.2, 1);
+  font-family: var(--sans, 'Inter', sans-serif);
+}
+
+.lux-dock.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* A "caixa" do dock nunca captura cliques — só o robô, o selo e o painel aberto.
+   Antes, a área vazia do dock bloqueava botões da página por baixo (ex.: enviar do chat). */
+.lux-dock.in .lux-bot,
+.lux-dock.in .lux-bstat.in,
+.lux-dock.in.open .lux-talk {
+  pointer-events: auto;
+}
+
+.lux-dock.from-intro {
+  transform: translate(-32vw, -26vh) scale(0.4);
+}
+
+.lux-dock.in:not(.from-intro) {
+  transform: none;
+}
+
+.lux-dock.open .lux-bot {
+  width: 104px;
+  height: 104px;
+}
+
+/* ---------- Painel do assistente ---------- */
+.lux-dock {
+  --lux-panel-bg: #ffffff;
+  --lux-thread-bg: #f7f5fa;
+  --lux-line: #e4dfeb;
+}
+
+.lux-dock.open {
+  width: var(--lux-open-w, min(384px, calc(100vw - 32px)));
+}
+
+.lux-talk {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  background: var(--lux-panel-bg);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  box-shadow: none;
+  transform: translateY(10px) scale(0.98);
+  transform-origin: bottom right;
+  transition:
+    max-height 460ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    opacity 280ms ease,
+    transform 360ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    box-shadow 360ms ease;
+}
+
+.lux-dock.open .lux-talk {
+  max-height: var(--lux-panel-max, min(600px, calc(100dvh - 170px)));
+  opacity: 1;
+  transform: none;
+  border-color: var(--lux-line);
+  box-shadow:
+    0 24px 60px -18px rgba(36, 27, 46, 0.45),
+    0 8px 20px -8px rgba(36, 27, 46, 0.2);
+}
+
+/* Cabeçalho */
+.lux-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 14px 14px 16px;
+  background: linear-gradient(135deg, var(--purple-800, #2e2340) 0%, var(--purple-600, #4a3a66) 100%);
+  color: #fff;
+}
+
+.lux-head-avatar {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--purple-900, #241b2e);
+  background: linear-gradient(135deg, var(--gold-300, #e3c889), var(--gold-500, #c9a24b));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+}
+
+.lux-head-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.lux-head-txt strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.lux-head-txt span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.lux-head-txt i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4fd18b;
+  box-shadow: 0 0 0 3px rgba(79, 209, 139, 0.22);
+}
+
+.lux-head-txt i.is-busy {
+  background: var(--gold-300, #e3c889);
+  box-shadow: 0 0 0 3px rgba(227, 200, 137, 0.25);
+  animation: lux-exec-pulse-fast 0.9s ease-in-out infinite;
+}
+
+.lux-head-close {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.lux-head-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.lux-head-close:focus-visible {
+  outline: 2px solid var(--gold-300, #e3c889);
+  outline-offset: 2px;
+}
+
+.lux-head-close svg {
+  width: 14px;
+  height: 14px;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+/* Corpo rolável: conversa + sugestões (cabeçalho e campo ficam fixos) */
+.lux-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px;
+  background: var(--lux-thread-bg);
+  border-bottom: 1px solid var(--lux-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple-200, #cfc4db) transparent;
+}
+
+.lux-body::-webkit-scrollbar { width: 6px; }
+.lux-body::-webkit-scrollbar-thumb {
+  background: var(--purple-200, #cfc4db);
+  border-radius: 6px;
+}
+
+.lux-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lux-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-700, #3d3548);
+}
+
+.lux-fala {
+  max-width: 88%;
+  border-radius: 16px;
+  padding: 10px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-900, #1a1520);
+  word-wrap: break-word;
+  animation: lux-fala-in 260ms ease both;
+}
+
+.lux-fala-lux {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid var(--lux-line);
+  border-left: 3px solid var(--gold-500, #c9a24b);
+  border-bottom-left-radius: 6px;
+  box-shadow: 0 1px 2px rgba(36, 27, 46, 0.06);
+}
+
+.lux-fala-usuario {
+  align-self: flex-end;
+  background: linear-gradient(135deg, var(--purple-700, #3a2c52), var(--purple-500, #5d4a7e));
+  border: none;
+  border-bottom-right-radius: 6px;
+  color: #fff;
+  box-shadow: 0 2px 6px -2px rgba(58, 44, 82, 0.45);
+}
+
+.lux-fala strong { font-weight: 600; color: var(--purple-700, #3a2c52); }
+.lux-fala-usuario strong { color: #fff; }
+
+.lux-fala p { margin: 0 0 0.4em; }
+.lux-fala p:last-child { margin-bottom: 0; }
+.lux-fala table { font-size: 11px; border-collapse: collapse; width: 100%; margin-top: 4px; }
+.lux-fala td, .lux-fala th { padding: 3px 5px; text-align: left; border-bottom: 1px solid var(--lux-line); }
+
+@keyframes lux-fala-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.lux-bubble {
+  display: none;
+}
+
+.lux-fala .caret {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin-left: 2px;
+  background: var(--gold-500, #c9a24b);
+  vertical-align: -2px;
+  animation: lux-blink 0.9s steps(2) infinite;
+}
+
+@keyframes lux-blink {
+  50% { opacity: 0; }
+}
+
+/* Sugestões */
+.lux-sug {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lux-sug-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500, #6b6275);
+  padding-left: 2px;
+}
+
+.lux-sug-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--purple-200, #cfc4db);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 10px 6px 13px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--purple-700, #3a2c52);
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.lux-sug-toggle:hover {
+  background: var(--purple-50, #f5f1f9);
+  border-color: var(--purple-300, #a594bd);
+}
+
+.lux-sug-toggle svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  transition: transform 220ms ease;
+}
+
+.lux-sug-toggle.is-open svg {
+  transform: rotate(180deg);
+}
+
+.lux-sug-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: lux-fala-in 220ms ease both;
+}
+
+.lux-cmd {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  border: 1px solid var(--lux-line);
+  background: #fff;
+  border-radius: 12px;
+  padding: 9px 12px 9px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--purple-700, #3a2c52);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.lux-cmd svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  stroke: var(--purple-400, #7a6699);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  transition: transform 180ms ease;
+}
+
+.lux-cmd:hover:not(:disabled) {
+  border-color: var(--purple-300, #a594bd);
+  background: var(--purple-50, #f5f1f9);
+  box-shadow: 0 2px 8px -4px rgba(58, 44, 82, 0.35);
+}
+
+.lux-cmd:hover:not(:disabled) svg {
+  transform: translateX(2px);
+}
+
+.lux-cmd:focus-visible,
+.lux-sug-toggle:focus-visible {
+  outline: 2px solid var(--purple-400, #7a6699);
+  outline-offset: 2px;
+}
+
+.lux-cmd:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* Campo de pergunta */
+.lux-askbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px;
+  background: var(--base-50, #faf9f7);
+  border: 1px solid var(--lux-line);
+  border-radius: 999px;
+  padding: 4px 4px 4px 16px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.lux-askbar:focus-within {
+  background: #fff;
+  border-color: var(--purple-400, #7a6699);
+  box-shadow: 0 0 0 3px rgba(122, 102, 153, 0.18);
+}
+
+.lux-askbar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-900, #1a1520);
+  padding: 8px 0;
+}
+
+.lux-askbar input::placeholder {
+  color: var(--ink-300, #b5aebc);
+}
+
+.lux-askbar input:focus {
+  outline: none;
+}
+
+.lux-askbar button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--purple-700, #3a2c52);
+  border: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.lux-askbar button:hover:not(:disabled) {
+  background: var(--purple-600, #4a3a66);
+  transform: scale(1.05);
+}
+
+.lux-askbar button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.lux-askbar button svg {
+  width: 14px;
+  height: 14px;
+  stroke: #fff;
+  stroke-width: 1.8;
+  fill: none;
+}
+
+.lux-orbrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lux-bstat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--base-200, #E8E4DE);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 11.5px;
+  color: var(--ink-500, #6B6275);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 420ms ease, transform 520ms ease;
+}
+
+.lux-bstat.in {
+  opacity: 1;
+  transform: none;
+}
+
+.lux-bstat i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--success, #2E7D5B);
+}
+
+.lux-dock.open .lux-bstat {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lux-bot {
+  width: 104px;
+  height: 104px;
+  flex: none;
+  cursor: pointer;
+  border-radius: 50%;
+  position: relative;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+.lux-bot:focus-visible {
+  outline: 2px solid var(--gold-500, #C9A24B);
+  outline-offset: 4px;
+}
+
+.lux-exec {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lux-exec-rig {
+  animation: lux-exec-bob 3.2s ease-in-out infinite;
+  transform-origin: 59px 118px;
+}
+
+.lux-exec-antenna {
+  animation: lux-exec-antenna 3.2s ease-in-out infinite;
+  transform-origin: 59px 22px;
+}
+
+.lux-exec-tip,
+.lux-exec-core {
+  animation: lux-exec-pulse 2.4s ease-in-out infinite;
+}
+
+.lux-exec-eyeL,
+.lux-exec-eyeR {
+  animation: lux-exec-blink 4.8s ease-in-out infinite;
+}
+
+.lux-bot.is-busy .lux-exec-rig {
+  animation: lux-exec-nod 0.55s ease-in-out infinite;
+}
+
+.lux-bot.is-busy .lux-exec-tip,
+.lux-bot.is-busy .lux-exec-core {
+  animation: lux-exec-pulse-fast 0.9s ease-in-out infinite;
+}
+
+@keyframes lux-exec-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes lux-exec-antenna {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+@keyframes lux-exec-pulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes lux-exec-pulse-fast {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes lux-exec-nod {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+
+@keyframes lux-exec-blink {
+  0%, 46%, 48%, 100% { transform: scaleY(1); }
+  47% { transform: scaleY(0.12); }
+}
+
+@media (max-width: 900px) {
+  .lux-dock {
+    right: 14px;
+    bottom: 12px;
+    width: min(300px, 90vw);
+  }
+
+  .lux-bot {
+    width: 84px;
+    height: 84px;
+  }
+
+  .lux-dock.open .lux-bot {
+    width: 84px;
+    height: 84px;
+  }
+
+  .lux-bstat {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lux-exec-rig,
+  .lux-exec-antenna,
+  .lux-exec-tip,
+  .lux-exec-core,
+  .lux-exec-eyeL,
+  .lux-exec-eyeR,
+  .lux-bot.is-busy .lux-exec-rig,
+  .lux-bot.is-busy .lux-exec-tip,
+  .lux-bot.is-busy .lux-exec-core {
+    animation: none;
+  }
+}
+
+/* ---------- Posicionamento livre (arrastar) ---------- */
+.lux-bot {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lux-dock.is-dragging {
+  transition: opacity 600ms ease;
+}
+
+.lux-dock.is-dragging .lux-bot {
+  cursor: grabbing;
+}
+
+.lux-dock.is-dragging .lux-exec-rig {
+  animation-play-state: paused;
+}
+
+/* Robô à esquerda da tela: painel cresce para a direita */
+.lux-dock.to-right {
+  align-items: flex-start;
+}
+
+.lux-dock.to-right .lux-orbrow {
+  flex-direction: row-reverse;
+}
+
+.lux-dock.to-right .lux-talk {
+  transform-origin: bottom left;
+}
+
+/* Robô no alto da tela: painel abre para baixo */
+.lux-dock.to-bottom {
+  flex-direction: column-reverse;
+}
+
+.lux-dock.to-bottom .lux-talk {
+  transform-origin: top right;
+  transform: translateY(-10px) scale(0.98);
+}
+
+.lux-dock.to-bottom.to-right .lux-talk {
+  transform-origin: top left;
+}
+
+.lux-dock.to-bottom.open .lux-talk {
+  transform: none;
+}
+
+/* Modo compacto (chat do agente): robô menor, sem o selo de status */
+.lux-dock.compact .lux-bot,
+.lux-dock.compact.open .lux-bot {
+  width: 64px;
+  height: 64px;
+}
+
+.lux-dock.compact .lux-bstat {
+  display: none;
+}

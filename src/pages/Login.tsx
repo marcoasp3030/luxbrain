@@ -6,6 +6,7 @@ import './Login.css'
 import { notify } from '../lib/notifications'
 import { apiFetch } from '../lib/api'
 import RecaptchaWidget, { RecaptchaWidgetHandle } from '../components/RecaptchaWidget'
+import { isHomologacaoBuild, limparAberturaSessao } from '../lib/ambiente'
 
 type RecaptchaConfig = { habilitado: boolean; site_key: string }
 
@@ -67,6 +68,7 @@ export default function Login() {
     setLoading(true)
     try {
       const usuario = await login(email, password, recaptchaToken ?? undefined)
+      if (isHomologacaoBuild) limparAberturaSessao()
       navigate(usuario.precisaAceitarPolitica ? '/aceitar-politica' : '/dashboard', { replace: true })
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Erro ao fazer login')

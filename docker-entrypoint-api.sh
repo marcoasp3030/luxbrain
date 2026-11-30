@@ -8,6 +8,10 @@
 set -e
 
 mkdir -p /app/data/avatars /app/data/audios /app/data/anexos
-chown -R appuser:appuser /app/data
-
-exec gosu appuser "$@"
+# A imagem define USER appuser. Se alguém subir sem esse USER, ainda
+# ajusta o volume e desce o privilégio antes do processo da aplicação.
+if [ "$(id -u)" = "0" ]; then
+  chown -R appuser:appuser /app/data
+  exec gosu appuser "$@"
+fi
+exec "$@"

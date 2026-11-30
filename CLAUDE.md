@@ -10,6 +10,9 @@ Contexto de continuidade para sessões futuras do Claude Code neste repositório
 
 ## Estado da sessão — o que já foi feito (mais recente primeiro)
 
+### -4. API de armazenamento de arquivos + aba Configurações → Token (2026-10-09, SÓ homologação)
+`POST /api/files/upload` autenticado por tokens próprios (`lbf_…`, só hash SHA-256 no banco, escopo `arquivos:upload`, não aceitos em nenhuma outra rota) e aba `/configuracoes/token` (gerar/listar/revogar, `exigir_admin_plataforma`). Código em [app/servicos/arquivos_api.py](app/servicos/arquivos_api.py) + [app/routers/arquivos_api.py](app/routers/arquivos_api.py) + [src/components/ConfigTokensArquivos.tsx](src/components/ConfigTokensArquivos.tsx); 2 tabelas novas (`tokens_api_arquivos`, `arquivos_api`) criadas no boot; arquivos em `data/luxbrain_files/<empresa_id>/`. Doc completa e comandos de teste em [docs/api-arquivos.md](docs/api-arquivos.md). **Não publicado em produção** (`/var/www/html/luxbrain` é produção; homologação é este diretório, worktree `homologacao` do mesmo repositório). Achado lateral não corrigido: o Nginx de homologação não define `client_max_body_size` fora de `/api/files/`, então qualquer outro upload > 1 MB (ex.: anexo do chat de 20 MB) recebe 413 do Nginx.
+
 ### -3. Fase 2 do chat assíncrono entregue — fila real via Postgres, worker dedicado
 O que o item #1 abaixo listava como "próximo passo se quiserem" **já foi implementado e está rodando em produção** (encontrado já ativo ao retomar a sessão em 2026-09-06 — ver nota de continuidade no fim deste item sobre como isso foi constatado).
 

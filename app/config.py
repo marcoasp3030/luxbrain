@@ -67,6 +67,15 @@ class Configuracoes(BaseSettings):
     audio_s3_force_path_style: bool = False
     anexo_s3_prefix: str = "chat-anexos"
     webhook_hosts_permitidos: str = ""
+    # API de arquivos (POST /api/files/upload — ver app/servicos/arquivos_api.py
+    # e docs/api-arquivos.md). Diretório como o processo da API o enxerga;
+    # `arquivos_diretorio_host` (opcional) é o mesmo diretório visto pelo host
+    # do Docker, só para informar `host_path` na resposta. Extensões vazias =
+    # todas as suportadas; para restringir, lista separada por vírgula.
+    arquivos_diretorio: str = "/app/data/luxbrain_files"
+    arquivos_diretorio_host: str = ""
+    arquivos_max_bytes: int = 20 * 1024 * 1024
+    arquivos_extensoes_permitidas: str = ""
     admin_email: str = "admin@luxbrain.luxtia.ia.br"
     admin_senha: str = "AltereEstaSenha123"
     admin_nome: str = "Administrador"

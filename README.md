@@ -1,8 +1,25 @@
-# Luxbrain / Luxtia AI
+# Luxbrain / Luxtia AI — homologação
+
+Este diretório (`/home/twadmin/luxbrain-hmg`, branch `homologacao`) é o ambiente de teste. A produção continua em `/var/www/html/luxbrain` e não usa este Compose.
+
+**Homologação:** https://luxbrain-hmg.luxtia.ia.br  
+**Stack:** `docker compose -f docker-compose.hmg.yml` (projeto `luxbrain-hmg`)  
+**Banco:** volume `luxbrain_hmg_postgres_data`, Postgres só em `127.0.0.1:5434`  
+**Frontend local:** http://127.0.0.1:8081  
+**API local:** http://127.0.0.1:8002  
+
+```bash
+./scripts/deploy-hmg.sh
+sudo ./scripts/ativar-proxy-hmg.sh
+```
+
+Não rode `./scripts/deploy.sh` aqui: esse script é o de produção.
+
+**Agentes da homologação:** em Meus agentes há atendimento, financeiro, RH, vendas e TI com respostas locais (sem tokens). Os agentes copiados da produção que ainda apontam para HTTPS podem chamar o webhook real.
 
 Frontend React (Vite) + API FastAPI + PostgreSQL em Docker.
 
-**Produção:** https://luxbrain.luxtia.ia.br  
+**Produção (outro diretório):** https://luxbrain.luxtia.ia.br  
 **Sem Supabase** — autenticação e dados integralmente na stack própria.
 
 ## Subir com Docker

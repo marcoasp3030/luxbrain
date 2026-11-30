@@ -116,28 +116,50 @@ def garantir_estrutura_multitenant() -> None:
             text("ALTER TABLE perguntas_predefinidas_agente ALTER COLUMN empresa_id SET NOT NULL")
         )
 
-        for tabela, constraint in (
-            ("agentes_contratados", "fk_agentes_contratados_empresa"),
-            ("mensagens_chat", "fk_mensagens_chat_empresa"),
-            ("perguntas_predefinidas_agente", "fk_perguntas_predefinidas_empresa"),
+        # DDL estático, sem dado externo. Não usar f-string aqui: o scanner
+        # trata text() interpolado como SQL injection, e estes nomes são fixos.
+        for sql in (
+            """
+            DO $$
+            BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint WHERE conname = 'fk_agentes_contratados_empresa'
+              ) THEN
+                ALTER TABLE agentes_contratados
+                  ADD CONSTRAINT fk_agentes_contratados_empresa
+                  FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE RESTRICT;
+              END IF;
+            END
+            $$
+            """,
+            """
+            DO $$
+            BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint WHERE conname = 'fk_mensagens_chat_empresa'
+              ) THEN
+                ALTER TABLE mensagens_chat
+                  ADD CONSTRAINT fk_mensagens_chat_empresa
+                  FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE RESTRICT;
+              END IF;
+            END
+            $$
+            """,
+            """
+            DO $$
+            BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint WHERE conname = 'fk_perguntas_predefinidas_empresa'
+              ) THEN
+                ALTER TABLE perguntas_predefinidas_agente
+                  ADD CONSTRAINT fk_perguntas_predefinidas_empresa
+                  FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE RESTRICT;
+              END IF;
+            END
+            $$
+            """,
         ):
-            conexao.execute(
-                text(
-                    f"""
-                    DO $$
-                    BEGIN
-                      IF NOT EXISTS (
-                        SELECT 1 FROM pg_constraint WHERE conname = '{constraint}'
-                      ) THEN
-                        ALTER TABLE {tabela}
-                          ADD CONSTRAINT {constraint}
-                          FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE RESTRICT;
-                      END IF;
-                    END
-                    $$
-                    """
-                )
-            )
+            conexao.execute(text(sql))
 
         conexao.execute(
             text(
